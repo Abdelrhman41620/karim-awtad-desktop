@@ -63,6 +63,10 @@ jobs:
 
       - name: Build the installer
         shell: pwsh
+        env:
+          # Signs the installer so installed copies accept it as an update.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         run: ./scripts/build.ps1
 
       - name: Name it
@@ -73,13 +77,26 @@ jobs:
           $version = (Get-Content jarvis-studio-gui/package.json | ConvertFrom-Json).version
           $name = "Karim-v$version-x64-setup.exe"
           Copy-Item $exe.FullName $name
+          # The update feed installed copies read: version, the installer's URL and its signature.
+          $sigFile = "$($exe.FullName).sig"
+          if (-not (Test-Path $sigFile)) { Write-Output "::error::No updater signature next to the installer (is the TAURI_SIGNING_PRIVATE_KEY secret set?)."; exit 1 }
+          $sig = (Get-Content $sigFile -Raw).Trim()
+          $feed = [ordered]@{
+            version  = $version
+            notes    = "Karim $version"
+            pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+            platforms = @{ "windows-x86_64" = @{ signature = $sig; url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:GITHUB_REF_NAME/$name" } }
+          }
+          $feed | ConvertTo-Json -Depth 5 | Set-Content -Path latest.json -Encoding utf8
           "INSTALLER=$name" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Publish the release
         if: env.PUBLISH == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ env.INSTALLER }}
+          files: |
+            ${{ env.INSTALLER }}
+            latest.json
           generate_release_notes: true
 
       - name: Keep the dry run's installer
