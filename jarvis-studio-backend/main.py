@@ -3997,11 +3997,16 @@ async def handle_trigger_listen(data) -> None:
 
 
 async def handle_memory_import(_data) -> None:
-    """Re-check the memory drop-in file on demand (Settings ▸ Import memory)."""
+    """Re-check the memory drop-in files on demand (Settings ▸ Import memory)."""
     try:
-        added, dupes, total = await asyncio.get_running_loop().run_in_executor(
+        loop = asyncio.get_running_loop()
+        added, dupes, total = await loop.run_in_executor(
             None, memory_import.check_and_import)
-        await emit("memory_imported", {"added": added, "dupes": dupes, "total": total})
+        c_added, c_skipped, c_total, redacted = await loop.run_in_executor(
+            None, memory_import.check_and_import_chats)
+        await emit("memory_imported", {"added": added, "dupes": dupes, "total": total,
+                                       "chats_added": c_added, "chats_skipped": c_skipped,
+                                       "chats_total": c_total, "secrets_redacted": redacted})
     except Exception:  # noqa: BLE001
         pass
 
@@ -5801,9 +5806,10 @@ async def main(use_text: bool) -> None:
     # later, in the wake loop.
     await _apply_hotpatch()
     storage.ensure_dirs()
-    # Merge a dropped-in memory export (e.g. his Gemini memory) into the local
-    # fact store. Fully offline — the file never leaves his PC.
-    _track_task(asyncio.to_thread(memory_import.check_and_import), "memory import")       # create the user's storage folder tree
+    # Merge dropped-in memory exports (e.g. his Gemini memory + chat history)
+    # into the local stores. Fully offline — the files never leave his PC.
+    _track_task(asyncio.to_thread(memory_import.check_and_import), "memory import")
+    _track_task(asyncio.to_thread(memory_import.check_and_import_chats), "chats import")       # create the user's storage folder tree
     # Read-only terminal whitelist + JARVIS's own storage folders (so it can
     # list/read/open the files it created without the user approving them).
     fs_access.set_allowed(get_allowed_dirs() + storage.all_dirs())

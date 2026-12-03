@@ -61,3 +61,9 @@ graphify-out/
 Thumbs.db
 .test-tmp/
 *.log
+
+# Memory drop-in files (private user data — never commit)
+karim-import.md
+karim-chats-import.md
+karim-import.md.done.md
+karim-chats-import.md.done.md

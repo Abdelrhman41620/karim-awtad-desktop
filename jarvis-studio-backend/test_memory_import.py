@@ -79,5 +79,114 @@ class ImportTextTests(unittest.TestCase):
             memory_store._mem_dir = orig
 
 
+CHATS_SAMPLE = """# Abdelrahman's Gemini chat history (reference material only)
+
+# Chat: Mathematics
+(chat id e662691e02c64c26, 2 turns)
+
+### Turn 1
+**User:** شرحلي قاعدة القسمة؟
+
+**Gemini:** أكيد. القسمة بتتفرد كده:
+سطر تاني من الرد.
+
+### Turn 2
+**User:** تمام شكرا
+
+**Gemini:** العفو يا صاحبي.
+
+# Chat: Hacking
+(chat id aaaa1111bbbb2222, 1 turns)
+
+### Turn 1
+**User:** ظبطلي ngrok
+
+**Gemini:** شغل: ngrok config add-authtoken 3Av3jHAays2CciC9c4J6Mwn7iQh_3jgvE8ddweDzwr5RKeDwZ
+وكمان هنا مفتاح جوجل: AIzaSyD4iE2xVSpkL4R8K1yN9mQ7wT3uH5zX0vBc
+والأمر ده سليم: Set-MpPreference -SignatureDisableUpdateOnStartupWithoutEngine
+"""
+
+
+class RedactSecretsTests(unittest.TestCase):
+    def test_ngrok_token_redacted_but_command_kept(self):
+        out, n = memory_import.redact_secrets("ngrok config add-authtoken 3Av3jHAays2CciC9c4J6Mwn7iQh_3jgvE8ddweDzwr5RKeDwZشغل")
+        self.assertEqual(n, 1)
+        self.assertIn("add-authtoken ", out)
+        self.assertNotIn("3Av3jHAays2CciC9c4J6Mwn7iQh", out)
+
+    def test_placeholder_not_touched(self):
+        out, n = memory_import.redact_secrets("ngrok config add-authtoken <التوكن_بتاعك>")
+        self.assertEqual(n, 0)
+        self.assertIn("<التوكن_بتاعك>", out)
+
+    def test_google_key_redacted(self):
+        out, n = memory_import.redact_secrets("key: AIzaSyD4iE2xVSpkL4R8K1yN9mQ7wT3uH5zX0vBc ok")
+        self.assertEqual(n, 1)
+        self.assertNotIn("AIzaSy", out)
+
+    def test_defender_flags_kept(self):
+        out, n = memory_import.redact_secrets("Set-MpPreference -SignatureDisableUpdateOnStartupWithoutEngine")
+        self.assertEqual(n, 0)
+        self.assertIn("-SignatureDisableUpdateOnStartupWithoutEngine", out)
+
+
+class ParseChatsTests(unittest.TestCase):
+    def test_chats_turns_and_roles(self):
+        chats = memory_import.parse_chats(CHATS_SAMPLE)
+        self.assertEqual(len(chats), 2)
+        math = chats[0]
+        self.assertEqual(math["source_id"], "e662691e02c64c26")
+        self.assertEqual(math["title"], "Mathematics")
+        self.assertEqual([m["role"] for m in math["messages"]],
+                         ["user", "assistant", "user", "assistant"])
+        # multiline reply kept together
+        self.assertIn("سطر تاني من الرد.", math["messages"][1]["content"])
+
+
+class ImportChatsTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        import memory_store
+        self._tmp = Path(tempfile.mkdtemp())
+        self._orig_dir = memory_store._mem_dir
+        memory_store._mem_dir = lambda: self._tmp
+        memory_store._facts_cache = None
+        # fresh empty conversations store in the temp dir
+        memory_store._write(memory_store._CONV_FILE, [])
+
+    def tearDown(self):
+        import memory_store
+        memory_store._mem_dir = self._orig_dir
+        memory_store._facts_cache = None
+
+    def test_archive_and_repeat_import_dedupes(self):
+        import memory_store
+        added, skipped, total, redacted = memory_import.import_chats(CHATS_SAMPLE)
+        self.assertEqual((added, skipped, total), (2, 0, 2))
+        self.assertGreaterEqual(redacted, 2)   # ngrok token + google key
+        convs = memory_store.list_conversations()
+        self.assertEqual(len(convs), 2)
+        titles = {c["title"] for c in convs}
+        self.assertEqual(titles, {"Mathematics", "Hacking"})
+        # stored messages carry no secrets
+        for c in memory_store._read_conversations():
+            for m in c["messages"]:
+                self.assertNotIn("3Av3jHAays2CciC9c4J6Mwn7iQh", m["content"])
+                self.assertNotIn("AIzaSy", m["content"])
+        # repeat import: everything skipped, archive unchanged
+        added2, skipped2, _, _ = memory_import.import_chats(CHATS_SAMPLE)
+        self.assertEqual((added2, skipped2), (0, 2))
+        self.assertEqual(len(memory_store.list_conversations()), 2)
+
+    def test_existing_recents_stay_on_top(self):
+        import memory_store
+        memory_store.archive_conversation(
+            [{"role": "user", "content": "كريم افتح يوتيوب"}], "Karim chat")
+        memory_import.import_chats(CHATS_SAMPLE)
+        convs = memory_store.list_conversations()   # newest first
+        self.assertEqual(convs[0]["title"], "Karim chat")
+
+
 if __name__ == "__main__":
     unittest.main()
