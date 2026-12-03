@@ -5353,6 +5353,7 @@ async def wake_word_loop(detector: WakeWordDetector) -> None:
     print("[Jarvis] Ready. Say 'Hey Jarvis' to activate.\n", flush=True)
 
     _ensure_autostart()
+    _idle_cycles = 0        # consecutive empty always-on recordings (idle backoff)
     try:
         await _startup_sequence(loop)
         while True:
@@ -5419,6 +5420,12 @@ async def wake_word_loop(detector: WakeWordDetector) -> None:
                         await emit("status", "idle")
                         continue
                 if text is None:
+                    if always_on and _echo_guard_active():
+                        # Karim himself is talking out loud (a reminder or greeting
+                        # outside a turn) - recording now would transcribe his own
+                        # voice and answer himself (review #13).
+                        await asyncio.sleep(0.3)
+                        continue
                     print("[Jarvis] Listening…", flush=True)
 
                     # Let the wake-word mic release fully before opening the recorder
@@ -5426,12 +5433,24 @@ async def wake_word_loop(detector: WakeWordDetector) -> None:
                     if not always_on:
                         await asyncio.sleep(0.45)
 
+                    if always_on:
+                        await emit("status", "listening")   # honest: the mic is open
                     text = await transcribe()
+                    if always_on and _echo_guard_active():
+                        # He started talking mid-record (proactive message): the clip
+                        # holds his voice, not the user's - drop it.
+                        text = ""
 
                 if not text:
                     print("[Jarvis] No speech detected.", flush=True)
                     await emit("status", "idle")
+                    if always_on:
+                        _idle_cycles += 1
+                        # Idle backoff (review #13): a quiet room used to abort and
+                        # reopen PyAudio every ~5 s, thousands of cycles a day.
+                        await asyncio.sleep(_idle_backoff_s(_idle_cycles))
                     continue
+                _idle_cycles = 0
 
                 print(f"[Jarvis] Heard: {text}", flush=True)
                 if always_on and not _passes_wake_gate(text):
@@ -5515,6 +5534,19 @@ def _passes_wake_gate(text: str) -> bool:
 
 def _wake_gate_on() -> bool:
     return os.environ.get("KARIM_WAKE_GATE", "1") != "0"
+
+
+def _echo_guard_active() -> bool:
+    """True while Karim's own voice is playing out loud (a reminder or greeting
+    outside a turn): recording now would transcribe him and answer himself (#13)."""
+    return _tts is not None and getattr(_tts, "speaking", False)
+
+
+def _idle_backoff_s(consecutive_empty: int) -> float:
+    """Idle backoff (review #13): a quiet room used to abort and reopen PyAudio
+    every ~5 s, thousands of cycles a day. Grows 0.25 s per empty cycle, capped at
+    1 s so a real wake is never delayed by more than a second."""
+    return min(0.25 * max(0, consecutive_empty), 1.0)
 
 
 _WINDOW_INTENT_RE = re.compile(

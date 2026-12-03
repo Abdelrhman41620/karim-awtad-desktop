@@ -251,6 +251,7 @@ class TTSEngine:
         self._enabled = pref != "off"
         self._backend = pref if pref != "off" else "off"
         self._stopped = False
+        self._speaking = False      # True while audio is actually playing out loud
         # Circuit breaker: set once ElevenLabs returns a quota/credits/auth error,
         # so later sentences skip it entirely instead of re-hitting a doomed 401
         # (with its network round-trip + a log line) on EVERY sentence.
@@ -407,10 +408,17 @@ class TTSEngine:
         else:
             print("[TTS] No TTS backend available — skipping speech.", flush=True)
 
+    @property
+    def speaking(self) -> bool:
+        """True while audio is playing out loud - the recorder's echo guard reads this
+        so Karim never transcribes and answers his own voice (review #13)."""
+        return self._speaking
+
     # ── shared playback ───────────────────────────────────────────────────────
     async def _play_file(self, path: str) -> None:
         """Play an audio file (mp3/wav) via pygame, then delete it."""
         import pygame
+        self._speaking = True
         try:
             loop = asyncio.get_running_loop()
 
@@ -427,6 +435,7 @@ class TTSEngine:
 
             await loop.run_in_executor(None, _play)
         finally:
+            self._speaking = False
             if path and os.path.exists(path):
                 try:
                     os.unlink(path)
