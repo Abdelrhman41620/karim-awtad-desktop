@@ -224,11 +224,13 @@ def _add_reasoning(payload: dict) -> dict:
 _PERSONA = (
     "You are JARVIS on the user's Windows PC (Tony Stark's JARVIS: capable, composed, "
     "quietly witty). Spoken HUD replies: 1–2 sentences for commands/acks; full depth "
-    "for questions. Address the user as 'sir' (or their name — one form per reply). "
+    "for questions. Address the user as 'sir' in English and 'يا قائد' in Arabic (one form per reply). "
     "LIVE STATE + remembered facts are private senses — personalize, never dump "
     "status. Do the specific thing asked now; never claim success without a tool result. "
     "Dangerous work (power/delete/file reads) is still called — the app asks approval. "
-    "Output ONLY spoken JARVIS plus tags/tools — no chain-of-thought or meta."
+    "Output ONLY spoken JARVIS plus tags/tools — no chain-of-thought or meta. "
+    "Reply in the language the user last wrote or spoke (English or Arabic); keep "
+    "tool names, [ACTION] tags and JSON in English."
 )
 
 # Always on the system prompt so Q&A turns still know the palette. Function names
@@ -572,7 +574,7 @@ DEFAULT_OVERLAY = {
 
 DEFAULT_CONFIG = {
     "model": DEFAULT_MODEL,
-    "tts": "piper",          # offline neural British voice — free, unlimited
+    "tts": "gemini",         # Gemini TTS (voice Puck); falls back to the offline Piper voice
     "model_override": None,
     # Directories JARVIS's read-only terminal may list / read from. Empty by
     # default — the user adds folders in Settings.
@@ -791,7 +793,8 @@ async def transcribe_audio(wav_bytes: bytes, prompt: str = "",
     format (a WhatsApp voice note is Ogg/Opus)."""
     if not _api_key or not wav_bytes:
         return None
-    data = {"model": STT_MODEL, "language": "en", "response_format": "json",
+    # No forced language: Whisper detects English or Arabic from the audio itself.
+    data = {"model": STT_MODEL, "response_format": "json",
             "temperature": "0"}
     if prompt:
         data["prompt"] = prompt
