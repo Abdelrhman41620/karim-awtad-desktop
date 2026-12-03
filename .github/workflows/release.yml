@@ -90,6 +90,40 @@ jobs:
           $feed | ConvertTo-Json -Depth 5 | Set-Content -Path latest.json -Encoding utf8
           "INSTALLER=$name" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
+      # Start the frozen backend the way the app does and make sure it accepts connections.
+      # A backend that can't start is the "Backend disconnected" banner, so this blocks publishing.
+      - name: Smoke test the built backend
+        shell: pwsh
+        run: |
+          $dir = (Resolve-Path jarvis-studio-gui/src-tauri/resources/jarvis-backend).Path
+          $log = Join-Path $env:RUNNER_TEMP "backend-smoke.log"
+          $env:JARVIS_WS_TOKEN = "smoke"
+          $env:KARIM_STARTUP = "0"
+          $env:KARIM_AUTOSTART = "0"
+          $p = Start-Process -FilePath (Join-Path $dir "jarvis-backend.exe") -WorkingDirectory $dir `
+            -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
+          $ok = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            Start-Sleep -Seconds 2
+            if ($p.HasExited) { break }
+            try { $c = New-Object Net.Sockets.TcpClient; $c.Connect("127.0.0.1", 8765); $c.Close(); $ok = $true; break } catch { }
+          }
+          Write-Output "--- backend stdout ---"; if (Test-Path $log) { Get-Content $log -Tail 80 }
+          Write-Output "--- backend stderr ---"; if (Test-Path "$log.err") { Get-Content "$log.err" -Tail 80 }
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          if (-not $ok) { Write-Output "::error::The built backend never opened its port (exited: $($p.HasExited))."; exit 1 }
+          Write-Output "Backend accepted a connection on 8765."
+
+      - name: Keep the smoke test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-smoke-log
+          path: |
+            ${{ runner.temp }}/backend-smoke.log
+            ${{ runner.temp }}/backend-smoke.log.err
+          if-no-files-found: ignore
+
       - name: Publish the release
         if: env.PUBLISH == 'true'
         uses: softprops/action-gh-release@v2

@@ -6,7 +6,7 @@ export default function LocalFeatures({ onConnect, connected }) {
       <span>
         {connected
           ? "Local features are available. AI features need a provider key."
-          : "Backend disconnected. Reading, steps and local camera practice are available."}
+          : "Backend disconnected. Reading, steps and local camera practice are available. Log: AppData\\Local\\Karim\\jarvis-backend\\backend.log"}
       </span>
       <button type="button" onClick={onConnect}>
         Open Settings
