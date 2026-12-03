@@ -61,20 +61,6 @@ jobs:
           npm run lint
           npm test
 
-      - name: Write the bundled factory key
-        shell: pwsh
-        env:
-          KARIM_FACTORY_GROQ_KEY: ${{ secrets.KARIM_FACTORY_GROQ_KEY }}
-        run: |
-          # Free-tier Groq key that ships INSIDE the installer so a fresh install
-          # talks out of the box (app_secrets falls back to default_secrets.json).
-          # Never committed - written here from a repo secret; .gitignore covers it.
-          if ($env:KARIM_FACTORY_GROQ_KEY) {
-            @{ groq_api_key = $env:KARIM_FACTORY_GROQ_KEY } | ConvertTo-Json | Set-Content -Path jarvis-studio-backend/default_secrets.json -Encoding utf8
-          } else {
-            Write-Warning "KARIM_FACTORY_GROQ_KEY secret not set - the installer ships without a factory key (first launch needs a user key)."
-          }
-
       - name: Build the installer
         shell: pwsh
         env:
