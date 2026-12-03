@@ -1,5 +1,5 @@
 {
-  "minimal": true,
+  "minimal": false,
   "edgeReveal": true,
   "fullscreen": true,
   "background": "none",
