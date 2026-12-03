@@ -25,52 +25,45 @@ import { SkillsOverlay, CapabilitiesOverlay, PowerOverlay, ChatOverlay, MemoryOv
 import { agentPick } from "./agents";
 import { SOURCE_LABEL } from "../utils/taskSource";
 import { useWindowVisibility } from "../hooks/useWindowVisibility";
+import { useI18n } from "../i18n";
 
 /* Theme defaults (App recolours them from the user's screen settings). */
 export const DIRECTIONS = [
   { id: "default", name: "Karim", accent: "#00e5ff", accent2: "#6fe9ff", rgb: [0, 229, 255] },
 ];
 
-const STATUS_TEXT = {
-  idle:      ["Standing by", "Say “Hey Jarvis”, hold Ctrl+Space, or click the orb."],
-  listening: ["Listening…", "Go ahead — click the orb to cancel."],
-  thinking:  ["Thinking…", "Click the orb to stop."],
-  speaking:  ["Speaking", "Click the orb to stop."],
-  working:   ["Working on it…", "Click the orb to stop."],
-};
+const STATUS_KEYS = ["idle", "listening", "thinking", "speaking", "working"];
+const STARTER_KEYS = ["starter.1", "starter.2", "starter.3"];
 
-const STARTERS = [
-  "What's on my agenda today?",
-  "What's the weather this week?",
-  "Play lofi on YouTube",
-];
-
-function greeting(h) {
-  return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+function greeting(h, t) {
+  return t(h < 5 ? "greet.evening" : h < 12 ? "greet.morning" : h < 17 ? "greet.afternoon" : "greet.evening");
 }
 
 /* Ticks on its own so the rest of the screen doesn't re-render every second. */
 function HeroClock({ active }) {
+  const { t, lang } = useI18n();
+  const locale = lang === "ar" ? "ar-EG" : [];
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (!active) return;
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, [active]);
-  const parts = new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).formatToParts(now);
   const time = parts.filter((p) => p.type !== "dayPeriod").map((p) => p.value).join("").trim();
   const period = parts.find((p) => p.type === "dayPeriod")?.value;
   return (
     <div className="hero-clock">
-      <div className="hero-greet">{greeting(now.getHours())}</div>
+      <div className="hero-greet">{greeting(now.getHours(), t)}</div>
       <div className="hero-time">{time}{period && <span>{period}</span>}</div>
-      <div className="hero-date">{now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}</div>
+      <div className="hero-date">{now.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</div>
     </div>
   );
 }
 
 /* The ask box: a message goes straight to JARVIS and the reply appears above it. */
-function AskBar({ inputRef, onSend, onListen, status, placeholder = "Ask Karim anything…" }) {
+function AskBar({ inputRef, onSend, onListen, status, placeholder }) {
+  const { t } = useI18n();
   const [text, setText] = useState("");
   const submit = (e) => {
     e.preventDefault();
@@ -82,13 +75,13 @@ function AskBar({ inputRef, onSend, onListen, status, placeholder = "Ask Karim a
   return (
     <form className="ask" onSubmit={submit}>
       <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)}
-             placeholder={placeholder} aria-label="Ask Karim" />
-      {!text && <kbd className="ask-kbd" title="Press / to type here">/</kbd>}
+             placeholder={placeholder || t("ask.placeholder")} aria-label={t("ask.label")} />
+      {!text && <kbd className="ask-kbd" title={t("ask.slashTitle")}>/</kbd>}
       <button type="button" className={`ask-btn${status === "listening" ? " is-on" : ""}`}
-              onClick={onListen} aria-label="Talk" title="Talk (or hold Ctrl+Space)">
+              onClick={onListen} aria-label={t("ask.talk")} title={t("ask.talkTitle")}>
         <Icon name="mic" size={17} />
       </button>
-      <button type="submit" className="ask-btn ask-btn--send" disabled={!text.trim()} aria-label="Send" title="Send">
+      <button type="submit" className="ask-btn ask-btn--send" disabled={!text.trim()} aria-label={t("ask.send")} title={t("ask.send")}>
         <Icon name="send" size={17} />
       </button>
     </form>
@@ -96,10 +89,10 @@ function AskBar({ inputRef, onSend, onListen, status, placeholder = "Ask Karim a
 }
 
 const NAV = [
-  { id: "chat", label: "Chat", icon: "chat" },
-  { id: "memory", label: "Memory", icon: "memory" },
-  { id: "skills", label: "Skills", icon: "skills" },
-  { id: "caps", label: "Capabilities", icon: "caps" },
+  { id: "chat", label: "nav.chat", icon: "chat" },
+  { id: "memory", label: "nav.memory", icon: "memory" },
+  { id: "skills", label: "nav.skills", icon: "skills" },
+  { id: "caps", label: "nav.caps", icon: "caps" },
 ];
 
 export function JarvisHUD({
@@ -156,6 +149,7 @@ export function JarvisHUD({
   // memory view
   memory, onRemember, onForget, onSaveRoutine, onRunRoutine, routineResult,
 }) {
+  const { t, lang, dir, setLang } = useI18n();
   const c = config;
   const d = telemetry || DEFAULT_TELEMETRY;
   const askRef = useRef(null);
@@ -218,8 +212,9 @@ export function JarvisHUD({
   // A task from the phone runs without a turn of its own here, so the status can be
   // idle while it works: the running task still says what JARVIS is doing.
   const shownStatus = status === "idle" && activeTask ? "working" : status;
-  const [title, orbHint] = STATUS_TEXT[shownStatus] || STATUS_TEXT.idle;
-  const hint = reactor ? orbHint.replace("the orb", "the reactor") : orbHint;
+  const statusKey = STATUS_KEYS.includes(shownStatus) ? shownStatus : "idle";
+  const title = t(`status.${statusKey}.title`);
+  const hint = t(`status.${statusKey}.hint`, { core: t(reactor ? "reactor" : "orb") });
   const busy = shownStatus !== "idle";
   const taskLine = activeTask
     ? `${SOURCE_LABEL[activeTask.source] ? `${SOURCE_LABEL[activeTask.source]}: ` : ""}${activeTask.goal}`
@@ -239,26 +234,27 @@ export function JarvisHUD({
 
   return (
     <div data-status={shownStatus} className={`hud home home--bg-${background} home--${density} home--font-${sc.font || "clean"} home--cards-${sc.cards || "clean"}`}
-         style={lookStyle}>
+         style={lookStyle} dir={dir} lang={lang}>
       <div className="home-bg" aria-hidden="true" />
       {hudCards && <div className="im-frame" aria-hidden="true" />}
 
       <header className="home-top">
-        <button type="button" className="home-hands-free" onClick={onOpenHandsFree}>Hands-free</button>
+        <button type="button" className="home-hands-free" onClick={onOpenHandsFree}>{t("hud.handsFree")}</button>
         <div className="home-brand">
           <span className="home-logo" aria-hidden />
           <span className="home-name">Karim</span>
-          <span className={`home-conn${isConnected ? " is-on" : ""}`}>{isConnected ? "Online" : "Offline"}</span>
+          <span className={`home-conn${isConnected ? " is-on" : ""}`}>{isConnected ? t("hud.online") : t("hud.offline")}</span>
           <button type="button" className={`home-conn home-conn--btn${agentMode ? " is-on" : ""}`}
                   onClick={onToggleAgents} aria-pressed={agentMode}
-                  title={agentMode ? "Agent mode: each request goes to a specialist agent. Click for simple mode."
-                                   : "Simple mode. Click to turn on agent mode."}>Agents</button>
+                  title={agentMode ? t("hud.agentsOn") : t("hud.agentsOff")}>{t("hud.agents")}</button>
+          <button type="button" className="home-conn home-conn--btn" onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+                  title={t("lang.toggleTitle")} aria-label={t("lang.toggleTitle")}>{t("lang.toggle")}</button>
         </div>
-        <nav className="home-nav" aria-label="Menus">
+        <nav className="home-nav" aria-label={t("hud.menus")}>
           {NAV.map((n) => (
             <button key={n.id} data-gesture-safe="true" className={`home-nav-btn${openNav[n.id][0] ? " is-on" : ""}`}
-                    onClick={openNav[n.id][1]} title={n.label}>
-              <Icon name={n.icon} size={16} /><span>{n.label}</span>
+                    onClick={openNav[n.id][1]} title={t(n.label)}>
+              <Icon name={n.icon} size={16} /><span>{t(n.label)}</span>
             </button>
           ))}
         </nav>
@@ -271,7 +267,7 @@ export function JarvisHUD({
         <section className="home-hero" aria-label="JARVIS">
           <HeroClock active={visible} />
           <Core active={visible} status={shownStatus} rgb={c.rgb} onClick={busy ? onStop : onListen}
-                label={busy ? "Stop" : "Talk to JARVIS"} />
+                label={busy ? t("orb.stop") : t("orb.talk")} />
           <div className="hero-status" role="status">
             {hudCards && <Waveform status={shownStatus} />}
             <div className={`hero-title hero-title--${shownStatus}`}><span className="hero-dot" />{title}</div>
@@ -279,13 +275,13 @@ export function JarvisHUD({
           </div>
 
           {lastReply && (
-            <button type="button" className="hero-reply" onClick={() => setChatOpen(true)} title="Open the conversation">
+            <button type="button" className="hero-reply" onClick={() => setChatOpen(true)} title={t("reply.open")}>
               {lastAsk && <span className="hero-reply-q">{plain(lastAsk.text)}</span>}
               <span className="hero-reply-a">
-                {replyText || (lastReply.streaming ? "…" : replyExtras ? "Done — see the result in the chat." : "…")}
+                {replyText || (lastReply.streaming ? "…" : replyExtras ? t("reply.done") : "…")}
               </span>
               <span className="hero-reply-more">
-                {replyExtras > 0 && `${replyExtras} result${replyExtras === 1 ? "" : "s"} · `}Open conversation
+                {replyExtras > 0 && t(replyExtras === 1 ? "reply.results.one" : "reply.results.many", { n: replyExtras })}{t("reply.openLink")}
                 <Icon name="arrowRight" size={13} />
               </span>
             </button>
@@ -294,12 +290,12 @@ export function JarvisHUD({
           {agentMode && <AgentRow active={activeAgent} onPick={onPickAgent} />}
           <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} status={status}
                   placeholder={agentMode && activeAgent !== "auto"
-                    ? `Ask the ${agentPick(activeAgent).name} agent…` : "Ask Karim anything…"} />
+                    ? t("ask.agent", { name: agentPick(activeAgent).name }) : t("ask.placeholder")} />
 
           {messages.length === 0 && (
             <div className="hero-starters">
-              {STARTERS.map((s) => (
-                <button key={s} className="hero-starter" onClick={() => onSend(s)}>{s}</button>
+              {STARTER_KEYS.map((k) => (
+                <button key={k} className="hero-starter" onClick={() => onSend(t(k))}>{t(k)}</button>
               ))}
             </div>
           )}
