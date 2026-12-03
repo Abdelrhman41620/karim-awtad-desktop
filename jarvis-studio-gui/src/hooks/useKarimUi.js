@@ -106,8 +106,10 @@ export function useAskAutoHide(enabled, busy) {
   const shownRef = useRef(false);
   const busyRef = useRef(busy);
   const timer = useRef(null);
-  shownRef.current = shown;
-  busyRef.current = busy;
+  // Refs sync in effects (never during render): the event handlers and the
+  // hide timer below read the latest values through them.
+  useEffect(() => { shownRef.current = shown; }, [shown]);
+  useEffect(() => { busyRef.current = busy; }, [busy]);
   useEffect(() => {
     if (!enabled) { setShown(true); return undefined; }
     setShown(Boolean(busyRef.current));
