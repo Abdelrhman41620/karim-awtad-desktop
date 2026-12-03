@@ -26,3 +26,9 @@ html, body, #root { background: transparent !important; }
 @keyframes corner-spin { to { transform: rotate(360deg); } }
 @keyframes corner-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .corner-orb, .corner-orb * { animation: none !important; } }
+/* Karim's face on the corner pop-up (bundled locally, works offline). */
+.corner-orb-ball {
+  background: url("/assets/karim-avatar.png") center / cover no-repeat, radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(var(--rgb), .95) 60%, rgba(8,14,24,.9));
+  border: 2px solid rgba(var(--rgb), .85);
+}
+.corner-orb-shine { display: none; }

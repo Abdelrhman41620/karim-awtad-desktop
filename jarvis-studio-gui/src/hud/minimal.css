@@ -27,3 +27,7 @@
 .home--minimal .im-frame, .home--minimal .im-tag { display: none; }
 .ask-wrap { display: contents; }
 .home--minimal .hero-reply { max-width: min(760px, 86vw); }
+/* The side columns are fixed (out of flow), so the hero is the only grid item: put it in the
+   middle track instead of the 0-width first one, and make it fill the screen. */
+.home--minimal .home-main { display: flex !important; align-items: stretch; justify-content: center; width: 100%; }
+.home--minimal .home-hero { grid-column: 2; flex: 1 1 auto; width: 100%; min-width: 0; max-width: none; margin: 0 auto; }
