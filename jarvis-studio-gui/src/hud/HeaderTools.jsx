@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "../i18n";
 
 export default function HeaderTools({ children }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const root = useRef(null);
   const trigger = useRef(null);
@@ -35,7 +37,7 @@ export default function HeaderTools({ children }) {
         aria-controls="header-actions"
         onClick={() => setOpen(!open)}
       >
-        Menu
+        {t("hud.menu")}
       </button>
       <div
         id="header-actions"
