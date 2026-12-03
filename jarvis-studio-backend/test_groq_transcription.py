@@ -46,7 +46,7 @@ class GroqTranscriptionTests(unittest.IsolatedAsyncioTestCase):
         with wave.open(io.BytesIO(wav_data), "rb") as audio:
             self.assertEqual((audio.getframerate(), audio.getnchannels(), audio.getsampwidth()), (16000, 1, 2))
             self.assertEqual(audio.readframes(audio.getnframes()), self.audio.tobytes())
-        self.assertEqual(self.cloud.await_args_list[1].kwargs["prompt"], "Jarvis")
+        self.assertEqual(self.cloud.await_args_list[1].kwargs["prompt"], "كريم، Karim.")
         self.assertEqual(self.cloud.await_args_list[2].kwargs["filename"], "voice.ogg")
         self.local.assert_not_called()
 

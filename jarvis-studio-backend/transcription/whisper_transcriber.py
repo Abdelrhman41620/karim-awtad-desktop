@@ -158,6 +158,10 @@ def _record_until_silence() -> np.ndarray:
     pre_speech_limit = int(PRE_SPEECH_TIMEOUT * chunks_per_sec)
     max_chunks = int(MAX_RECORD_SECS * chunks_per_sec)
     calib_chunks = max(2, int(NOISE_CALIBRATION_SECS * chunks_per_sec))
+    rebaseline_limit = int(6.0 * chunks_per_sec)
+    rms_log: list[float] = []
+    loud_streak = 0          # consecutive speech frames without a single quiet one
+    rebased = False          # steady-noise re-baseline happens once per recording
 
     def _rms(chunk: np.ndarray) -> float:
         return float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2)))
@@ -188,6 +192,7 @@ def _record_until_silence() -> np.ndarray:
 
             rms = _rms(chunk)
             max_rms = max(max_rms, rms)
+            rms_log.append(rms)
 
             if i < calib_chunks:
                 calib_rms.append(rms)
@@ -198,18 +203,38 @@ def _record_until_silence() -> np.ndarray:
             if _frame_is_speech(rms, threshold, noise_floor, speech_detected):
                 speech_detected = True
                 silent_chunks = 0
-            elif ptt:
-                # Push-to-talk: record continuously until the key is released; never
-                # auto-stop on silence or the pre-speech timeout.
-                pass
-            elif speech_detected:
-                silent_chunks += 1
-                if silent_chunks >= silence_limit:
+                loud_streak += 1
+                # Steady loud noise (fan/AC) can hold speech_detected open until
+                # MAX_RECORD_SECS: it started during calibration, so the floor was
+                # never measured and the threshold fell back to SILENCE_THRESHOLD.
+                # Real speech has micro-pauses; seconds of unbroken loud frames mean
+                # the "speech" is noise. Re-baseline once from the streak itself so
+                # the fan falls under the threshold (and its hangover band) and the
+                # recording can end on silence.
+                if not rebased and loud_streak >= rebaseline_limit:
+                    floor2 = float(np.percentile(rms_log[-loud_streak:], 25))
+                    threshold2 = min(float(SILENCE_CEILING),
+                                     max(threshold, floor2 * NOISE_MARGIN / SPEECH_HANGOVER_RATIO))
+                    if threshold2 > threshold:
+                        print(f"[Whisper] steady-noise re-baseline: threshold "
+                              f"{threshold:.0f} -> {threshold2:.0f}", flush=True)
+                        noise_floor = max(noise_floor, floor2)
+                        threshold = threshold2
+                    rebased = True
+            else:
+                loud_streak = 0
+                if ptt:
+                    # Push-to-talk: record continuously until the key is released;
+                    # never auto-stop on silence or the pre-speech timeout.
+                    pass
+                elif speech_detected:
+                    silent_chunks += 1
+                    if silent_chunks >= silence_limit:
+                        break
+                elif i >= pre_speech_limit:
+                    # No speech detected within the timeout — abort
+                    frames = []
                     break
-            elif i >= pre_speech_limit:
-                # No speech detected within the timeout — abort
-                frames = []
-                break
     finally:
         _ptt_mode.clear()    # push-to-talk is per-turn; the next trigger re-sets it
         stream.stop_stream()
@@ -292,7 +317,7 @@ async def transcribe_voice_note(data: bytes) -> str:
     """Send a voice note directly to Groq without local decoding/inference."""
     if not data:
         return ""
-    return await _groq_transcribe(data, prompt="Jarvis", filename="voice.ogg")
+    return await _groq_transcribe(data, prompt="كريم، Karim.", filename="voice.ogg")
 
 
 async def transcribe_clip(audio: np.ndarray) -> str:
@@ -302,4 +327,4 @@ async def transcribe_clip(audio: np.ndarray) -> str:
     if audio.size == 0:
         return ""
     print(f"[Whisper] Wake clip of {audio.size / SAMPLE_RATE:.1f}s; transcribing…", flush=True)
-    return await _groq_transcribe(_to_wav_bytes(audio), prompt="Jarvis")
+    return await _groq_transcribe(_to_wav_bytes(audio), prompt="كريم، Karim.")

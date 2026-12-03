@@ -48,11 +48,24 @@ const windowLabel = forceControlOverlay
     if (localStorage.getItem("karim_hotpatch") === "0") return;
     const KEY = "karim_frontend_patch";
     const run = (code) => { try { if (code && code.trim()) new Function(code)(); } catch (e) { console.warn("[hotpatch]", e); } };
-    run(localStorage.getItem(KEY));
-    fetch("https://raw.githubusercontent.com/Abdelrhman41620/karim-awtad-desktop/main/patches/frontend_patch.js", { cache: "no-store" })
+    const cached = localStorage.getItem(KEY);
+    run(cached);
+    // Bounded fetch: without a timeout a hanging request sits in WebView2 for a minute.
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 4000);
+    fetch("https://raw.githubusercontent.com/Abdelrhman41620/karim-awtad-desktop/main/patches/frontend_patch.js", { cache: "no-store", signal: ac.signal })
       .then((r) => (r.ok ? r.text() : ""))
-      .then((code) => { if (code && code.length < 200000 && code !== localStorage.getItem(KEY)) { localStorage.setItem(KEY, code); run(code); } })
-      .catch(() => {});
+      .then((code) => {
+        if (code && code.length < 200000 && code !== cached) {
+          localStorage.setItem(KEY, code);
+          // A cached patch already ran this session: running the new one too would
+          // double-apply stateful patches (listeners, intervals). It runs on the
+          // next launch instead; only a first-ever patch runs immediately.
+          if (!cached || !cached.trim()) run(code);
+        }
+      })
+      .catch(() => {})
+      .finally(() => clearTimeout(timer));
   } catch (e) { /* ignore */ }
 })();
 

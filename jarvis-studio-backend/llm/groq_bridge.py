@@ -428,6 +428,8 @@ def _is_trivial_turn(text: str) -> bool:
 _CHAT_TOOLISH_RE = re.compile(
     r"(افتح|اغلق|اقفل|شغل|وقف|ابعت|ارسل|دور|ابحث|ذكرني|فكرني|صوت|الطقس|الاخبار|الأخبار|"
     r"سكرين|صورة|ملف|رسالة|واتس|ايميل|اعمل|سوي|اكتب|احذف|امسح|غير|بدل|"
+    r"الساعة|الساعه|الوقت|التاريخ|النهاردة|النهارده|بطارية|بطاريتي|البطارية|اسمي|مين انا|فاكر|ذاكرة|"
+    r"شحن|رام|معالج|المساحة|النت|الواي|وطي|علي الصوت|اكتم|صور|سجل|ابعتلي|وريني|اعرض|ورّيني|"
     r"whatsapp|weather|news|file|folder|screen|remind|timer|email|tv|netflix|youtube|spotify)",
     re.IGNORECASE)
 
@@ -875,6 +877,8 @@ async def _transcribe_via_proxy(wav_bytes: bytes, prompt: str, filename: str) ->
             if resp.status_code == 200:
                 return (resp.json().get("text") or "").strip()
             last = f"HTTP {resp.status_code}: {resp.text[:120]}"
+            if 400 <= resp.status_code < 500:
+                break           # auth / size / rate-limit: retrying only burns quota
         except Exception as exc:  # noqa: BLE001
             last = str(exc)
         await asyncio.sleep(0.6)
@@ -1627,7 +1631,8 @@ _ACTIONY_RE = re.compile(
     # "Resume" got "Resumed — back to Arcane" and a reply request got "I've sent
     # the reply", both with no tool call and neither verb listed).
     r"unpause|skip|rewind|fast\s*forward|louder|quieter|send|reply|email|forward|"
-    r"share|post)\b",
+    r"share|post)\b"
+    r"|(?:افتح|اقفل|اغلق|شغل|وقف|وطي|علي|اكتم|صور|سجل|ذكرني|فكرني|احذف|امسح|ابحث|دور|ابعت|ارسل|غير|بدل|اعمل|اكتب|اقرا|وريني|اعرض|نزل|حمل)",
     re.IGNORECASE,
 )
 _ACTION_TEMPERATURE = 0.0
@@ -3422,9 +3427,9 @@ _GREETING_SYSTEM = (
 # a rate-limit blip) and then stayed completely silent — the "I almost never get the
 # greeting" complaint.
 _GREETING_FALLBACKS = (
-    "Good to see you, sir. All systems are online — how can I help?",
-    "JARVIS online, sir. Standing by.",
-    "Systems nominal, sir. What can I do for you?",
+    "أهلاً يا قائد، كريم معاك وجاهز.",
+    "كريم أونلاين يا قائد، اؤمرني.",
+    "كل حاجة تمام يا قائد. تحب أعمل إيه؟",
 )
 # A cold first call (Vertex token mint + TLS, or a Groq TPM blip) can stall; the
 # user should never wait long — or get silence — just for a hello.

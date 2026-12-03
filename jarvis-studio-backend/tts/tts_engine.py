@@ -114,16 +114,27 @@ def _has_internet() -> bool:
     now = time.monotonic()
     if _net_ok is not None and (now - _net_ts) < _NET_TTL_S:
         return _net_ok
-    # Several probes: some networks block one address/port (e.g. 8.8.8.8:53), which used
-    # to make the startup sequence wait for "internet" that was already there.
+    # Several probes IN PARALLEL (some networks block one address/port, e.g.
+    # 8.8.8.8:53): the first success wins, worst case ~1.5 s.
+    import concurrent.futures as _cf
+    def _probe(hp):
+        socket.create_connection(hp, timeout=1.5).close()
+        return True
     _net_ok = False
-    for host, port in (("1.1.1.1", 443), ("8.8.8.8", 53), ("8.8.8.8", 443), ("1.1.1.1", 53)):
-        try:
-            socket.create_connection((host, port), timeout=1.5).close()
-            _net_ok = True
-            break
-        except OSError:
-            continue
+    ex = _cf.ThreadPoolExecutor(max_workers=4)
+    try:
+        futs = [ex.submit(_probe, hp) for hp in (("1.1.1.1", 443), ("8.8.8.8", 53), ("8.8.8.8", 443), ("1.1.1.1", 53))]
+        for f in _cf.as_completed(futs, timeout=2.0):
+            try:
+                if f.result():
+                    _net_ok = True
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
     _net_ts = now
     return _net_ok
 
@@ -244,12 +255,14 @@ class TTSEngine:
         # speak() (e.g. the startup greeting) can't load the ONNX model twice.
         self._piper_lock = threading.Lock()
 
+        # pyttsx3 (SAPI5 COM) is initialized LAZILY on first use, not here: the
+        # init costs seconds on the startup event loop, and it is only the
+        # last-resort offline voice. It lives on one dedicated worker thread so
+        # the COM object is created and used on the same thread (cross-thread
+        # COM calls hang or crash).
         self._pyttsx3 = None
-        try:
-            import pyttsx3
-            self._pyttsx3 = pyttsx3.init()
-        except Exception as exc:  # noqa: BLE001
-            print(f"[TTS] pyttsx3 unavailable: {exc}", flush=True)
+        self._pyttsx3_failed = False
+        self._pyttsx3_exec = None
 
         self._init_mixer()
         print(f"[TTS] Backend: {self._backend}", flush=True)
@@ -364,7 +377,7 @@ class TTSEngine:
                 except Exception as exc2:  # noqa: BLE001
                     print(f"[TTS] Piper fallback failed ({exc2}).", flush=True)
 
-        if self._pyttsx3 is not None:
+        if not self._pyttsx3_failed:
             await self._speak_pyttsx3(clean)
         else:
             print("[TTS] No TTS backend available — skipping speech.", flush=True)
@@ -583,9 +596,15 @@ class TTSEngine:
             text, voice=_EDGE_VOICE_AR if is_arabic(text) else _EDGE_VOICE,
             rate="+8%" if is_arabic(text) else "+0%")
         audio = bytearray()
-        async for chunk in communicate.stream():
-            if chunk["type"] == "audio":
-                audio.extend(chunk["data"])
+
+        async def _collect() -> None:
+            async for chunk in communicate.stream():
+                if chunk["type"] == "audio":
+                    audio.extend(chunk["data"])
+
+        # edge-tts has no internal timeout: a stalled stream would hang TTS
+        # forever. Bound it so the fallback chain can take over.
+        await asyncio.wait_for(_collect(), timeout=20.0)
         if self._stopped or not audio:
             return
         fd, path = tempfile.mkstemp(suffix=".mp3")
@@ -596,12 +615,25 @@ class TTSEngine:
 
     # ── pyttsx3 (offline OS voice, last resort) ───────────────────────────────
     async def _speak_pyttsx3(self, text: str) -> None:
-        if self._pyttsx3 is None:
+        if self._pyttsx3_failed:
             return
+        import concurrent.futures as _cf
         loop = asyncio.get_running_loop()
+        if self._pyttsx3_exec is None:
+            self._pyttsx3_exec = _cf.ThreadPoolExecutor(max_workers=1)
+        if self._pyttsx3 is None:
+            def _init():
+                import pyttsx3
+                return pyttsx3.init()
+            try:
+                self._pyttsx3 = await loop.run_in_executor(self._pyttsx3_exec, _init)
+            except Exception as exc:  # noqa: BLE001
+                print(f"[TTS] pyttsx3 unavailable: {exc}", flush=True)
+                self._pyttsx3_failed = True
+                return
 
         def _run() -> None:
             self._pyttsx3.say(text)
             self._pyttsx3.runAndWait()
 
-        await loop.run_in_executor(None, _run)
+        await loop.run_in_executor(self._pyttsx3_exec, _run)

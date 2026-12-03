@@ -292,9 +292,11 @@ def _perm_grant_path():
 
 
 def _permission_granted_once() -> bool:
-    """Karim asks for permission ONE time, the first time ever. After the owner
-    approves once, later actions run without another prompt."""
-    if os.environ.get("KARIM_ASK_ONCE", "1") == "0":
+    """Opt-in blanket grant (KARIM_ASK_ONCE=1): after the owner approves once,
+    later actions run without another prompt. OFF by default - one approval of a
+    harmless prompt must not silently disarm every later dangerous action
+    (delete_file, power, computer). The owner can still turn it on explicitly."""
+    if os.environ.get("KARIM_ASK_ONCE", "0") != "1":
         return False
     try:
         return bool(json.loads(_perm_grant_path().read_text(encoding="utf-8")).get("granted"))
@@ -3981,11 +3983,14 @@ async def handle_trigger_listen(data) -> None:
     # A click on the orb / mic is an explicit "I'm talking to you": open the wake gate
     # for the next utterance (always-on mode would otherwise wait for the name).
     _wake_open_until = time.monotonic() + _WAKE_OPEN_S
-    try:
-        await emit("wake_triggered", True)
-        await emit("status", "listening")
-    except Exception:  # noqa: BLE001
-        pass
+    # Don't flash "listening" while a reply is still in flight - the mic isn't
+    # open yet, so the orb would claim to hear audio that is being dropped.
+    if _pipeline_lock is None or not _pipeline_lock.locked():
+        try:
+            await emit("wake_triggered", True)
+            await emit("status", "listening")
+        except Exception:  # noqa: BLE001
+            pass
     if _trigger_listen is not None:
         _trigger_listen.set()
 
@@ -5585,7 +5590,6 @@ async def main(use_text: bool) -> None:
     with contextlib.suppress(Exception):
         _get_workflow_journal()  # recover before accepting a new local or remote task
 
-    await _apply_hotpatch()
     _trigger_listen = asyncio.Event()
     _pipeline_lock = asyncio.Lock()
     _interrupt = asyncio.Event()
@@ -5779,6 +5783,11 @@ async def main(use_text: bool) -> None:
     if get_always_on():
         _always_on_event.set()
     ws_server = await start_websocket()
+    # Apply the hot patch AFTER the port is bound: its fetch (4s timeout + slow
+    # DNS) must not extend the HUD's "Backend disconnected" window. Everything it
+    # overrides (_has_internet, _WAKE_NAME_RE, _startup_sequence) is only used
+    # later, in the wake loop.
+    await _apply_hotpatch()
     storage.ensure_dirs()       # create the user's storage folder tree
     # Read-only terminal whitelist + JARVIS's own storage folders (so it can
     # list/read/open the files it created without the user approving them).

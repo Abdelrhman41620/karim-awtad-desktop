@@ -131,6 +131,12 @@ class CommandCapture:
 _WAKE_PHRASE = re.compile(
     r"(?:\b(?:hey|hi|hay|hei|ay|eh|kay|ok(?:ay)?|hello|yo)\b[\s,.!-]*|\ba[.,!]\s*)"
     r"(?:j|ch|tr)[ae]r?v[aeiu]s\b", re.IGNORECASE)
+# "Hey Karim" / "يا كريم" / "هاي كريم" as Whisper writes them.
+_WAKE_PHRASE = re.compile(
+    _WAKE_PHRASE.pattern
+    + r"|(?:\b(?:hey|hi|hay|ok(?:ay)?|hello|yo)\b[\s,.!-]*)?\bk[ae]r+[ei]+m\b"
+    + r"|(?:^|[\s,.!?،؛])(?:(?:يا|هاي|هااي|اهلا|أهلا|الو|ألو)\s+)?كر[يىئ]+م(?=$|[\s,.!?،؛])",
+    re.IGNORECASE)
 
 # Whisper's stock output for near-silence: never a command.
 _NOISE = {
