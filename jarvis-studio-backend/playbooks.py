@@ -133,7 +133,15 @@ _BUILTIN = [
               "the persona's Portfolio button. Rules: honest wording, the "
               "fictional label, no invented clients/metrics/contacts, no "
               "authority claims. Free workspace AI credits cover about one big "
-              "build per account, so each persona needs its OWN alias account."},
+              "build per account, so each persona needs its OWN alias account "
+              "(abdelrahman.mohammed.omar+<agentname>@gmail.com). When the "
+              "credits run out, edit manually: select the layer, Enter to "
+              "drill in, edit Content in the Style panel or component props, "
+              "Enter to apply; shared parts like the nav are edited inside the "
+              "Template layout (Enter on the breakpoint). The browser tab title "
+              "is a separate setting from on-page text: Framer editor > Home "
+              "page Settings > Title. Use a no-save browser so a saved profile "
+              "does not land on the wrong account."},
 ]
 
 
