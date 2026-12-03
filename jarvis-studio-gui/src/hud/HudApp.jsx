@@ -28,7 +28,7 @@ import LocalModelOffer from "./LocalModelOffer";
 import { SOURCE_LABEL } from "../utils/taskSource";
 import { useWindowVisibility } from "../hooks/useWindowVisibility";
 import { useI18n } from "../i18n";
-import { useKarimUi, useEdgeReveal } from "../hooks/useKarimUi";
+import { useKarimUi, useEdgeReveal, useAskAutoHide } from "../hooks/useKarimUi";
 import "./minimal.css";
 
 /* Theme defaults (App recolours them from the user's screen settings). */
@@ -66,7 +66,7 @@ function HeroClock({ active }) {
 }
 
 /* The ask box: a message goes straight to JARVIS and the reply appears above it. */
-export function AskBar({ inputRef, onSend, onListen, onUpload, voice, status, placeholder }) {
+export function AskBar({ inputRef, onSend, onListen, onUpload, voice, status, placeholder, onBusyChange }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
   // idle | recording | transcribing — the composer voice-clip flow
@@ -76,6 +76,12 @@ export function AskBar({ inputRef, onSend, onListen, onUpload, voice, status, pl
   const rec = useVoiceRecorder();
   const fileRef = useRef(null);
   const seenVoice = useRef(null);
+
+  // Busy = unsent text, recording/transcribing, a transcript awaiting confirm,
+  // or a voice error banner: the auto-hiding composer must stay up for all of these.
+  useEffect(() => {
+    onBusyChange?.(text.trim() !== "" || phase !== "idle" || fromVoice || voiceErr !== "");
+  }, [text, phase, fromVoice, voiceErr, onBusyChange]);
 
   // The backend's transcript lands IN THE COMPOSER for confirm/edit — it is
   // never sent on its own. Errors are shown, never replaced with a guess.
@@ -262,6 +268,12 @@ export function JarvisHUD({
   const kui = useKarimUi();
   const edge = useEdgeReveal(kui.minimal && kui.edgeReveal);
   const [askFocus, setAskFocus] = useState(false);
+  // Composer busy = unsent text, recording, transcript awaiting confirm, voice error.
+  const [composerBusy, setComposerBusy] = useState(false);
+  // Fullscreen minimal: the bar hides after ~2s away from the bottom zone and
+  // slides back on approach (~60px) or any keypress; never while busy.
+  const askAuto = useAskAutoHide(kui.minimal && kui.edgeReveal && kui.askBar === "auto", composerBusy);
+  const askReveal = kui.minimal && kui.edgeReveal && kui.askBar === "auto" ? askAuto : edge.bottom;
   const c = config;
   const d = telemetry || DEFAULT_TELEMETRY;
   const askRef = useRef(null);
@@ -350,7 +362,7 @@ export function JarvisHUD({
   };
 
   return (
-    <div data-status={shownStatus} className={`hud home${kui.minimal ? " home--minimal" : ""}${kui.lowPower ? " home--low-power" : ""}${visible ? "" : " home--suspended"}${edge.top || !kui.minimal ? " show-top" : ""}${edge.side || !kui.minimal ? " show-side" : ""}${edge.bottom || askFocus || kui.askBar === "always" || !kui.minimal ? " show-ask" : ""}${!kui.showHeader ? " no-header" : ""}${!kui.showSidePanels ? " no-side" : ""}${kui.askBar === "hidden" ? " ask-hidden" : ""} home--bg-${background} home--${density} home--font-${sc.font || "clean"} home--cards-${sc.cards || "clean"}`}
+    <div data-status={shownStatus} className={`hud home${kui.minimal ? " home--minimal" : ""}${kui.lowPower ? " home--low-power" : ""}${visible ? "" : " home--suspended"}${edge.top || !kui.minimal ? " show-top" : ""}${edge.side || !kui.minimal ? " show-side" : ""}${askReveal || askFocus || kui.askBar === "always" || !kui.minimal ? " show-ask" : ""}${!kui.showHeader ? " no-header" : ""}${!kui.showSidePanels ? " no-side" : ""}${kui.askBar === "hidden" ? " ask-hidden" : ""} home--bg-${background} home--${density} home--font-${sc.font || "clean"} home--cards-${sc.cards || "clean"}`}
          style={lookStyle} dir={dir} lang={lang}>
       <div className="home-bg" aria-hidden="true" />
       {hudCards && <div className="im-frame" aria-hidden="true" />}
@@ -406,7 +418,7 @@ export function JarvisHUD({
 
           {agentMode && <AgentRow active={activeAgent} onPick={onPickAgent} />}
           <div className="ask-wrap" onFocus={() => setAskFocus(true)} onBlur={() => setAskFocus(false)}>
-          <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} onUpload={onUpload} voice={voice} status={status}
+          <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} onUpload={onUpload} voice={voice} status={status} onBusyChange={setComposerBusy}
                   placeholder={agentMode && activeAgent !== "auto"
                     ? t("ask.agent", { name: agentPick(activeAgent).name }) : t("ask.placeholder")} />
           </div>

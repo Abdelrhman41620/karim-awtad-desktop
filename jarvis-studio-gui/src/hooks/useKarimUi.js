@@ -5,7 +5,7 @@
    file: no new version, no reinstall. A last good copy is kept in localStorage so the
    app still looks right offline. Unknown keys are ignored; bad values fall back. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const KARIM_UI_URL =
   "https://raw.githubusercontent.com/Abdelrhman41620/karim-awtad-desktop/main/karim-ui.json";
@@ -92,4 +92,48 @@ export function useEdgeReveal(enabled) {
     return () => { window.removeEventListener("mousemove", onMove); document.removeEventListener("mouseleave", onLeave); };
   }, [enabled]);
   return edge;
+}
+
+/* Composer auto-hide (fullscreen minimal): the ask bar slides off the bottom
+   edge once the mouse has stayed away from the bottom zone for ~2s, and slides
+   back when the mouse comes within ~60px of the bottom or on any keypress.
+   While shown, the keep-alive zone stretches to ~90px so hovering the bar
+   itself does not start the hide countdown. It NEVER hides while the composer
+   is busy: unsent text, recording, a transcript waiting for confirmation, or
+   a voice error banner (user call, Dec 3). */
+export function useAskAutoHide(enabled, busy) {
+  const [shown, setShown] = useState(false);
+  const shownRef = useRef(false);
+  const busyRef = useRef(busy);
+  const timer = useRef(null);
+  shownRef.current = shown;
+  busyRef.current = busy;
+  useEffect(() => {
+    if (!enabled) { setShown(true); return undefined; }
+    setShown(Boolean(busyRef.current));
+    const clear = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
+    const reveal = () => { clear(); setShown(true); };
+    const scheduleHide = () => {
+      clear();
+      timer.current = setTimeout(() => { if (!busyRef.current) setShown(false); }, 2000);
+    };
+    const onMove = (e) => {
+      if (e.clientY >= window.innerHeight - (shownRef.current ? 90 : 60)) reveal();
+      else scheduleHide();
+    };
+    const onKey = () => reveal();
+    const onLeave = () => scheduleHide();
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mouseleave", onLeave);
+    return () => {
+      clear();
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mouseleave", onLeave);
+    };
+  }, [enabled]);
+  // Busy (unsent text / recording / transcript pending / error): pin it open.
+  useEffect(() => { if (busy) setShown(true); }, [busy]);
+  return shown;
 }
