@@ -114,11 +114,16 @@ def _has_internet() -> bool:
     now = time.monotonic()
     if _net_ok is not None and (now - _net_ts) < _NET_TTL_S:
         return _net_ok
-    try:
-        socket.create_connection(("8.8.8.8", 53), timeout=3).close()
-        _net_ok = True
-    except OSError:
-        _net_ok = False
+    # Several probes: some networks block one address/port (e.g. 8.8.8.8:53), which used
+    # to make the startup sequence wait for "internet" that was already there.
+    _net_ok = False
+    for host, port in (("1.1.1.1", 443), ("8.8.8.8", 53), ("8.8.8.8", 443), ("1.1.1.1", 53)):
+        try:
+            socket.create_connection((host, port), timeout=1.5).close()
+            _net_ok = True
+            break
+        except OSError:
+            continue
     _net_ts = now
     return _net_ok
 

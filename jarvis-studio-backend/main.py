@@ -5468,6 +5468,8 @@ async def _startup_sequence(loop) -> None:
     from transcription import whisper_transcriber as wt
     if os.environ.get("KARIM_STARTUP", "1") == "0":
         return
+    _t0 = time.monotonic()
+    print("[Startup] sequence begins", flush=True)
     pending = jarvis_paths.app_data_dir() / "pending_request.wav"
     wav = pending.read_bytes() if pending.exists() else b""
     try:
@@ -5480,26 +5482,29 @@ async def _startup_sequence(loop) -> None:
             import numpy as np
             wav = wt._to_wav_bytes((np.clip(audio, -1.0, 1.0) * 32767).astype(np.int16))
             pending.write_bytes(wav)            # kept until the model has it
+        print(f"[Startup] heard the user after {time.monotonic() - _t0:.1f}s", flush=True)
         await emit("status", "thinking")
         online = await loop.run_in_executor(None, _has_internet)
         went_offline = not online
         if not online:
             await _play_startup_clip("connecting_en.mp3")
             await emit("status", "thinking")
-            while not online:
+            for _wait in range(8):              # never hold the app hostage: try the speech proxy anyway
+                if online:
+                    break
                 await asyncio.sleep(3)
                 online = await loop.run_in_executor(None, _has_internet)
         if went_offline:
             await emit("window_cmd", {"action": "fullscreen"})
             await asyncio.sleep(1.0)
         text = ""
-        for _attempt in range(8):               # the link can be up before DNS/STT work
+        for _attempt in range(3):               # the link can be up before DNS/STT work
             try:
                 text = await wt._groq_transcribe(wav)
                 break
             except TranscriptionError as exc:
                 print(f"[Startup] transcription retry: {exc}", flush=True)
-                await asyncio.sleep(4)
+                await asyncio.sleep(2)
         with contextlib.suppress(Exception):
             pending.unlink()
         if text:
@@ -5508,6 +5513,7 @@ async def _startup_sequence(loop) -> None:
     except Exception as exc:  # noqa: BLE001
         print(f"[Startup] sequence failed: {exc}", flush=True)
     finally:
+        print(f"[Startup] sequence finished after {time.monotonic() - _t0:.1f}s", flush=True)
         await emit("status", "idle")
         await emit("window_cmd", {"action": "startup_done"})
 
