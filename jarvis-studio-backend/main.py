@@ -3030,7 +3030,7 @@ async def _run_native_audio_turn() -> None:
 
 async def _run_pipeline(text: str, emit_transcription: bool = True,
                         task_tier: str = "", wa_chat=None, tap=None,
-                        shown: str = "", upload=None) -> None:
+                        shown: str = "", upload=None, quiet: bool = False) -> None:
     """Run the full LLM + TTS pipeline. Serialised by _pipeline_lock.
 
     A WhatsApp turn passes the chat it came from (``wa_chat``): it runs with the PC's
@@ -3038,7 +3038,9 @@ async def _run_pipeline(text: str, emit_transcription: bool = True,
     one: actions.needs_permission), and every HUD event of the turn goes to ``tap`` so
     the reply can be sent back. ``upload`` is a (name, mime, bytes) file sent with it,
     read the way the PC chat reads one. ``shown`` is the user bubble's text when it
-    differs from what the model gets."""
+    differs from what the model gets. ``quiet`` keeps the PC's voice off for the turn
+    without touching the mute switch — typed in, text out: a typed message gets a
+    text-only reply, a spoken one gets a spoken reply."""
     global _wa_chat
     task_tier = task_tier or get_task_tier()   # no level picked: the saved one (chat ↔ Settings)
     async with _pipeline_lock:
@@ -3047,7 +3049,14 @@ async def _run_pipeline(text: str, emit_transcription: bool = True,
             if wa_chat is not None:
                 activity.tracker.dequeued(text)   # it's running, not waiting, now
             if wa_chat is None:
-                await _pipeline_turn(text, emit_transcription, task_tier, shown)
+                if quiet:
+                    skills.set_quiet(True)
+                    try:
+                        await _pipeline_turn(text, emit_transcription, task_tier, shown)
+                    finally:
+                        skills.set_quiet(False)
+                else:
+                    await _pipeline_turn(text, emit_transcription, task_tier, shown)
                 return
             _wa_chat = wa_chat
             add_tap(tap)
@@ -3967,8 +3976,10 @@ async def handle_text_input(data) -> None:
         task_tier = ""
     if not text:
         return
-    # Runs as a background task; frontend already added the user bubble locally
-    _track_task(_run_pipeline(text, emit_transcription=False, task_tier=task_tier),
+    # Runs as a background task; frontend already added the user bubble locally.
+    # Typed in → text out: the PC's voice stays quiet for a typed turn.
+    _track_task(_run_pipeline(text, emit_transcription=False, task_tier=task_tier,
+                              quiet=True),
                 "text pipeline")
 
 
@@ -4665,7 +4676,12 @@ async def handle_chat_upload(data) -> None:
         await emit("status", "idle")
         return
     async with _pipeline_lock:
-        await _upload_turn(name, mime, blob, prompt, task_tier)
+        # Typed in → text out: attaching a file is a typed turn, voice stays quiet.
+        skills.set_quiet(True)
+        try:
+            await _upload_turn(name, mime, blob, prompt, task_tier)
+        finally:
+            skills.set_quiet(False)
 
 
 async def _upload_turn(name: str, mime: str, blob: bytes, prompt: str = "",

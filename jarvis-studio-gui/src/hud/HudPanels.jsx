@@ -636,9 +636,17 @@ function AgentMessage({ m }) {
   );
 }
 
-const ChatMessage = memo(function ChatMessage({ m, runAction, onCopy }) {
+function msgTime(ts) {
+  if (!ts) return "";
+  try {
+    return new Intl.DateTimeFormat([], { hour: "numeric", minute: "2-digit" }).format(new Date(ts));
+  } catch { return ""; }
+}
+
+export const ChatMessage = memo(function ChatMessage({ m, runAction, onCopy }) {
   if (m.role === "agents") return <AgentMessage m={m} />;
   const mine = m.role === "user";
+  const time = msgTime(m.ts);
   return (
     <div className={`cmsg cmsg--${mine ? "user" : "jarvis"}`}>
       <span className="cmsg-role">{mine ? "You" : "JARVIS"}</span>
@@ -646,7 +654,22 @@ const ChatMessage = memo(function ChatMessage({ m, runAction, onCopy }) {
         {mine
           ? m.text
           : <ResponseRenderer text={m.text} actions={m.actions} runAction={runAction} />}
+        {(time || (mine && m.state)) && (
+          <span className="cmsg-meta">
+            {time}
+            {mine && m.state && (
+              <span className={`cmsg-ticks${m.state !== "sent" ? " cmsg-ticks--done" : ""}`}
+                    aria-label={m.state === "sent" ? "Sent" : m.state === "received" ? "Received — Karim is on it" : "Done"}
+                    title={m.state === "sent" ? "Sent" : m.state === "received" ? "Received — Karim is on it" : "Done"}>
+                {m.state === "sent" ? "✓" : "✓✓"}
+              </span>
+            )}
+          </span>
+        )}
       </div>
+      {mine && (m.state === "received" || m.state === "done") && (
+        <span className="cmsg-react" aria-hidden="true">{m.state === "received" ? "👀" : "✅"}</span>
+      )}
       {!mine && !m.streaming && m.text && onCopy && (
         <button type="button" className="cmsg-copy" onClick={() => onCopy(m.text)} aria-label="Copy reply" title="Copy reply">
           <Icon name="copy" size={13} />Copy
@@ -864,6 +887,16 @@ export function ChatOverlay({ open, onClose, status, messages = [], onSend, onSt
         <div className="chatov-compose">
           {agentMode && <AgentRow active={activeAgent} onPick={onPickAgent} />}
           <div className="chatov-input">
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
+              placeholder={agentMode && activeAgent !== "auto"
+                ? `Message the ${agentPick(activeAgent).name} agent…` : "Message Jarvis… (@ picks an agent)"}
+              aria-label="Message"
+            />
             {onUpload && (
               <>
                 <input
@@ -883,16 +916,6 @@ export function ChatOverlay({ open, onClose, status, messages = [], onSend, onSt
                 </button>
               </>
             )}
-            <textarea
-              ref={inputRef}
-              rows={1}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }}
-              placeholder={agentMode && activeAgent !== "auto"
-                ? `Message the ${agentPick(activeAgent).name} agent…` : "Message Jarvis… (@ picks an agent)"}
-              aria-label="Message"
-            />
             {busy && onStop ? (
               <button className="chatov-send chatov-stop" title="Stop the response" aria-label="Stop the response" onClick={onStop}>
                 <Icon name="stop" size={15} stroke={2} />

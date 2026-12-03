@@ -93,6 +93,21 @@ export function reduceLocalModel(prev, data) {
 export function useWebSocket(view = "main") {
   const [status, setStatus]         = useState("idle");
   const [messages, setMessages]     = useState([]);
+  // WhatsApp-style turn state on the newest user bubble: sent (✓) → received
+  // (✓✓ + 👀, the backend picked it up) → done (✓✓ + ✅, the reply finished).
+  const markLastUser = (state) => {
+    setMessages(prev => {
+      for (let i = prev.length - 1; i >= 0; i--) {
+        if (prev[i].role === "user") {
+          if (prev[i].state === state || prev[i].state === "done") return prev;
+          const next = [...prev];
+          next[i] = { ...next[i], state };
+          return next;
+        }
+      }
+      return prev;
+    });
+  };
   const [warnings, setWarnings]     = useState([]);
   const [sysInfo, setSysInfo]       = useState({ model_override: "", tts: "edge-tts", wakeWord: "hey_jarvis", ram: null, vram: null });
   const [isConnected, setIsConnected] = useState(false);
@@ -168,9 +183,12 @@ export function useWebSocket(view = "main") {
             case "gesture_result":
               gestureRequestsRef.current.receive(msg.data);
               break;
-          case "status":
+          case "status": {
             setStatus(msg.data);
+            // Receipt signal for the chat ticks: the backend picked the message up.
+            if (msg.data === "thinking" || msg.data === "working") markLastUser("received");
             break;
+          }
           case "transcription": {
             // Normal pipeline sends a plain string → one user bubble per turn.
             // Native-audio sends {text, uid} as the live transcript builds, so we
@@ -182,7 +200,7 @@ export function useWebSocket(view = "main") {
                 ? prev.map(m => (m.id === d.uid ? { ...m, text: d.text } : m))
                 : [...prev, { role: "user", text: d.text, id: d.uid }]);
             } else {
-              setMessages(prev => [...prev, { role: "user", text: d, id: Date.now() + Math.random() }]);
+              setMessages(prev => [...prev, { role: "user", text: d, id: Date.now() + Math.random(), ts: Date.now(), state: "sent" }]);
             }
             break;
           }
@@ -243,6 +261,7 @@ export function useWebSocket(view = "main") {
             // matches sid (missed/deduped start, reset mid-stream, reordering).
             const sid = msg.data?.sid;
             if (sid == null) break;
+            markLastUser("done");
             setMessages(prev => prev.some(m => m.id === sid)
               ? prev.map(m => m.id === sid
                   ? { ...m, text: msg.data.text, actions: msg.data.actions || [], streaming: false, finalized: true }
@@ -529,7 +548,7 @@ export function useWebSocket(view = "main") {
 
   const sendMessage = useCallback((text, taskTier = "") => {   // "" = the saved level
     if (wsSend({ type: "text_input", data: { text, task_tier: taskTier } })) {
-      setMessages(prev => [...prev, { role: "user", text, id: Date.now() + Math.random() }]);
+      setMessages(prev => [...prev, { role: "user", text, id: Date.now() + Math.random(), ts: Date.now(), state: "sent" }]);
     }
   }, [wsSend]);
 
@@ -713,6 +732,8 @@ export function useWebSocket(view = "main") {
         role: "user",
         text: `📎 ${file.name}${prompt ? " — " + prompt : ""}`,
         id: Date.now() + Math.random(),
+        ts: Date.now(),
+        state: "sent",
       }]);
       wsSend({
         type: "chat_upload",

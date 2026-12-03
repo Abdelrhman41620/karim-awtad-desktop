@@ -65,14 +65,21 @@ function HeroClock({ active }) {
 }
 
 /* The ask box: a message goes straight to JARVIS and the reply appears above it. */
-function AskBar({ inputRef, onSend, onListen, status, placeholder }) {
+function AskBar({ inputRef, onSend, onListen, onUpload, status, placeholder }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
+  const fileRef = useRef(null);
   const submit = (e) => {
     e.preventDefault();
     const t = text.trim();
     if (!t) return;
     onSend(t);
+    setText("");
+  };
+  const pickFile = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (f && onUpload) onUpload(f, text.trim());
     setText("");
   };
   return (
@@ -84,6 +91,16 @@ function AskBar({ inputRef, onSend, onListen, status, placeholder }) {
               onClick={onListen} aria-label={t("ask.talk")} title={t("ask.talkTitle")}>
         <Icon name="mic" size={17} />
       </button>
+      {onUpload && (
+        <>
+          <input ref={fileRef} type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.log"
+                 onChange={pickFile} style={{ display: "none" }} />
+          <button type="button" className="ask-btn" onClick={() => fileRef.current?.click()}
+                  aria-label={t("ask.attach")} title={t("ask.attach")}>
+            <Icon name="attach" size={17} />
+          </button>
+        </>
+      )}
       <button type="submit" className="ask-btn ask-btn--send" disabled={!text.trim()} aria-label={t("ask.send")} title={t("ask.send")}>
         <Icon name="send" size={17} />
       </button>
@@ -297,7 +314,7 @@ export function JarvisHUD({
 
           {agentMode && <AgentRow active={activeAgent} onPick={onPickAgent} />}
           <div className="ask-wrap" onFocus={() => setAskFocus(true)} onBlur={() => setAskFocus(false)}>
-          <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} status={status}
+          <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} onUpload={onUpload} status={status}
                   placeholder={agentMode && activeAgent !== "auto"
                     ? t("ask.agent", { name: agentPick(activeAgent).name }) : t("ask.placeholder")} />
           </div>
