@@ -313,6 +313,13 @@ def _perm_grant_path():
     return jarvis_paths.app_data_dir() / "permission_grant.json"
 
 
+# Grants written before the ask-every-time default (no policy marker) are VOID:
+# under the old policy one approval of a harmless prompt silently disarmed every
+# later dangerous action. Only a policy-2 grant (written under the opt-in regime)
+# counts, and only when the owner explicitly set KARIM_ASK_ONCE=1.
+_PERM_GRANT_POLICY = 2
+
+
 def _permission_granted_once() -> bool:
     """Opt-in blanket grant (KARIM_ASK_ONCE=1): after the owner approves once,
     later actions run without another prompt. OFF by default - one approval of a
@@ -321,7 +328,8 @@ def _permission_granted_once() -> bool:
     if os.environ.get("KARIM_ASK_ONCE", "0") != "1":
         return False
     try:
-        return bool(json.loads(_perm_grant_path().read_text(encoding="utf-8")).get("granted"))
+        data = json.loads(_perm_grant_path().read_text(encoding="utf-8"))
+        return bool(data.get("granted")) and data.get("policy") == _PERM_GRANT_POLICY
     except Exception:  # noqa: BLE001
         return False
 
@@ -329,7 +337,8 @@ def _permission_granted_once() -> bool:
 def _remember_permission_grant() -> None:
     try:
         _perm_grant_path().write_text(
-            json.dumps({"granted": True, "at": time.time()}), encoding="utf-8")
+            json.dumps({"granted": True, "at": time.time(), "policy": _PERM_GRANT_POLICY}),
+            encoding="utf-8")
     except Exception as exc:  # noqa: BLE001
         print(f"[Permission] couldn't save the one-time grant: {exc}", flush=True)
 
