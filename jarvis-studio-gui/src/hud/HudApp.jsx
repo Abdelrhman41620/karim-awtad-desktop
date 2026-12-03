@@ -28,25 +28,25 @@ import { useWindowVisibility } from "../hooks/useWindowVisibility";
 
 /* Theme defaults (App recolours them from the user's screen settings). */
 export const DIRECTIONS = [
-  { id: "default", name: "JARVIS", accent: "#00e5ff", accent2: "#6fe9ff", rgb: [0, 229, 255] },
+  { id: "default", name: "Karim", accent: "#00e5ff", accent2: "#6fe9ff", rgb: [0, 229, 255] },
 ];
 
 const STATUS_TEXT = {
-  idle:      ["Standing by", "Say “Hey Jarvis”, hold Ctrl+Space, or click the orb."],
-  listening: ["Listening…", "Go ahead — click the orb to cancel."],
-  thinking:  ["Thinking…", "Click the orb to stop."],
-  speaking:  ["Speaking", "Click the orb to stop."],
-  working:   ["Working on it…", "Click the orb to stop."],
+  idle:      ["جاهز", "قول “Hey Jarvis”، أو اضغط Ctrl+Space، أو دوس على الدايرة."],
+  listening: ["سامعك…", "اتفضل. دوس على الدايرة للإلغاء."],
+  thinking:  ["بفكّر…", "دوس على الدايرة للإيقاف."],
+  speaking:  ["بتكلم", "دوس على الدايرة للإيقاف."],
+  working:   ["بشتغل عليها…", "دوس على الدايرة للإيقاف."],
 };
 
 const STARTERS = [
-  "What's on my agenda today?",
-  "What's the weather this week?",
-  "Play lofi on YouTube",
+  "إيه جدولي النهاردة؟",
+  "الجو عامل إزاي الأسبوع ده؟",
+  "شغّل لوفاي على يوتيوب",
 ];
 
 function greeting(h) {
-  return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return h < 5 ? "مساء الخير" : h < 12 ? "صباح الخير" : h < 17 ? "نهارك سعيد" : "مساء الخير";
 }
 
 /* Ticks on its own so the rest of the screen doesn't re-render every second. */
@@ -70,7 +70,7 @@ function HeroClock({ active }) {
 }
 
 /* The ask box: a message goes straight to JARVIS and the reply appears above it. */
-function AskBar({ inputRef, onSend, onListen, status, placeholder = "Ask JARVIS anything…" }) {
+function AskBar({ inputRef, onSend, onListen, status, placeholder = "اسأل كريم أي حاجة…" }) {
   const [text, setText] = useState("");
   const submit = (e) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ function AskBar({ inputRef, onSend, onListen, status, placeholder = "Ask JARVIS 
   return (
     <form className="ask" onSubmit={submit}>
       <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)}
-             placeholder={placeholder} aria-label="Ask JARVIS" />
+             placeholder={placeholder} aria-label="اسأل كريم" />
       {!text && <kbd className="ask-kbd" title="Press / to type here">/</kbd>}
       <button type="button" className={`ask-btn${status === "listening" ? " is-on" : ""}`}
               onClick={onListen} aria-label="Talk" title="Talk (or hold Ctrl+Space)">
@@ -247,7 +247,7 @@ export function JarvisHUD({
         <button type="button" className="home-hands-free" onClick={onOpenHandsFree}>Hands-free</button>
         <div className="home-brand">
           <span className="home-logo" aria-hidden />
-          <span className="home-name">JARVIS</span>
+          <span className="home-name">Karim</span>
           <span className={`home-conn${isConnected ? " is-on" : ""}`}>{isConnected ? "Online" : "Offline"}</span>
           <button type="button" className={`home-conn home-conn--btn${agentMode ? " is-on" : ""}`}
                   onClick={onToggleAgents} aria-pressed={agentMode}
@@ -294,7 +294,7 @@ export function JarvisHUD({
           {agentMode && <AgentRow active={activeAgent} onPick={onPickAgent} />}
           <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} status={status}
                   placeholder={agentMode && activeAgent !== "auto"
-                    ? `Ask the ${agentPick(activeAgent).name} agent…` : "Ask JARVIS anything…"} />
+                    ? `Ask the ${agentPick(activeAgent).name} agent…` : "اسأل كريم أي حاجة…"} />
 
           {messages.length === 0 && (
             <div className="hero-starters">
