@@ -19,6 +19,14 @@ describe("i18n", () => {
     expect(translate("ar", "no.such.key", null, "plain")).toBe("plain");
   });
 
+  it("mic-hot indicator strings exist in both languages and name Karim", () => {
+    // Review #4: the visible mic indicator must never be a missing key.
+    expect(translate("en", "mic.hot")).toContain("Karim");
+    expect(translate("ar", "mic.hot")).toContain("كريم");
+    expect(translate("ar", "mic.armed")).toContain("الميكروفون");
+    expect(translate("en", "mic.armed")).not.toBe("mic.armed");
+  });
+
   it("every Arabic key exists in English except the section texts, and none are empty", () => {
     for (const k of Object.keys(ar)) {
       expect(ar[k].length).toBeGreaterThan(0);

@@ -17,6 +17,7 @@ import { syncBrowserPanel } from "./components/browserPanelWindow";
 import { syncControlOverlay } from "./components/controlOverlayWindow";
 import { useGestureModes } from "./gestures/useGestureModes";
 import { useKarimUi } from "./hooks/useKarimUi";
+import { useI18n } from "./i18n";
 import { WebcamCamera } from "./gestures/webcam";
 import { windowsGestureHost } from "./gestures/windowsHost";
 import GestureWorkspace from "./gestures/GestureWorkspace";
@@ -77,6 +78,7 @@ function ClarifyPrompt({ request, onRespond }) {
 }
 
 export default function App() {
+  const { t } = useI18n();
   const [exploring, exploreLocal] = useLocalExploration();
   const {
     status, messages, warnings, sysInfo, isConnected, ocrResult, sendOcr, windowCmd,
@@ -649,8 +651,18 @@ export default function App() {
       </div>
 
       {/* Top status stack — banners share one column so they never sit on top of each other */}
-      {(browserState.open || controlState.armed || (!isConnected && !exploring)) && (
+      {(browserState.open || controlState.armed || status === "listening" || alwaysOn || (!isConnected && !exploring)) && (
         <div className="hud-top-stack" role="status">
+          {/* Mic-hot indicator (review #4): a visible, honest sign the microphone
+              is live. "listening" comes from the backend while the recorder is
+              actually open; the always-on mode shows its armed state between
+              record cycles. Never derived from anything but real backend state. */}
+          {(status === "listening" || alwaysOn) && (
+            <div className="hud-armed-banner">
+              <span className="hud-armed-dot" />
+              <span><Icon name="mic" size={15} /> {status === "listening" ? t("mic.hot") : t("mic.armed")}</span>
+            </div>
+          )}
           {controlState.armed && (
             <div className="hud-armed-banner hud-armed-banner--control">
               <span className="hud-armed-dot" />
