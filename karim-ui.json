@@ -7,7 +7,7 @@
   "showStarters": false,
   "showHeader": true,
   "showSidePanels": true,
-  "askBar": "always",
+  "askBar": "auto",
   "alwaysListen": true,
   "cornerOrb": true,
   "minimizeAfterStartup": true

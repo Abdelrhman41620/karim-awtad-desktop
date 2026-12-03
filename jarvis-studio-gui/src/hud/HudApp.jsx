@@ -174,6 +174,8 @@ export function JarvisHUD({
   const { t, lang, dir, setLang } = useI18n();
   const kui = useKarimUi();
   const edge = useEdgeReveal(kui.minimal && kui.edgeReveal);
+  // Typing also reveals the hidden ask bar in minimal mode (the keydown handler
+  // focuses it; the focus handler below sets askFocus).
   const [askFocus, setAskFocus] = useState(false);
   const c = config;
   const d = telemetry || DEFAULT_TELEMETRY;
@@ -203,15 +205,20 @@ export function JarvisHUD({
   const shown = (key) => vis[key] !== false;
   const [drop, dropZone] = useCardDrop(order, (o) => onArrange && onArrange(o));
 
-  // "/" puts the cursor in the ask box (when nothing is open over the home screen).
+  // Typing anywhere puts the cursor in the ask box (and reveals it in minimal mode);
+  // "/" does the same without typing the slash. Off while something overlays the home.
   const overlayOpen = chatOpen || skillsOpen || capsOpen || powerOpen || memoryOpen;
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || overlayOpen) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || overlayOpen) return;
+      const printable = e.key.length === 1 && e.key !== " ";
+      if (e.key !== "/" && !printable) return;
       const t = e.target;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (document.querySelector(".settings-overlay, .cmdk-overlay, .perm-overlay")) return;
-      e.preventDefault();
+      if (e.key === "/") e.preventDefault();
+      // No preventDefault for real characters: focusing during keydown redirects
+      // the keypress, so the first letter lands in the box.
       askRef.current?.focus({ preventScroll: true });
     };
     window.addEventListener("keydown", onKey);

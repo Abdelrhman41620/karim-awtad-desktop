@@ -41,6 +41,7 @@
 .home--minimal .home-hero > :first-child { margin-top: 0; }
 .home--minimal .home-hero > :last-child { margin-bottom: 0; }
 
-/* Pressing the orb answers with a quick squeeze before the listening ripples take over. */
-.home--minimal .orb:active { animation: orb-press .35s ease; }
+/* Pressing the orb answers with a quick squeeze before the listening ripples take over.
+   On the ball, not the button — the button's transform is the cursor lean. */
+.home--minimal .orb:active .orb-ball { animation: orb-press .35s ease; }
 @keyframes orb-press { 0% { transform: scale(1); } 35% { transform: scale(.88); } 100% { transform: scale(1); } }

@@ -228,6 +228,9 @@
   --spin: 24s;
   position: relative; flex-shrink: 0; width: var(--orb); height: var(--orb);
   padding: 0; border: none; border-radius: 50%; background: none; cursor: pointer; outline: none;
+  /* cursor lean (Orb.jsx writes --lean-x/y at most once per frame) */
+  transform: translate(var(--lean-x, 0px), var(--lean-y, 0px));
+  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .orb-halo {
   position: absolute; inset: -38%; border-radius: 50%; pointer-events: none;
@@ -270,7 +273,9 @@
   transition: opacity 0.3s;
 }
 .orb--listening { --spin: 8s; }
-.orb--listening .orb-ball { transform: scale(1.04); }
+/* organic double-beat pulse while the mic is open — feels like it hears you */
+.orb--listening .orb-ball { animation: orb-listen-pulse 2.4s ease-in-out infinite; }
+.orb--listening .orb-halo { animation-duration: 2.2s; }
 .orb--listening .orb-ripple { animation: orb-ripple 1.8s ease-out infinite; }
 .orb--listening .orb-ripple--2 { animation-delay: 0.9s; }
 .orb--thinking { --spin: 5s; }
@@ -287,6 +292,31 @@
 @keyframes orb-float-c { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-12%, -20%) scale(1.15); } }
 @keyframes orb-ripple { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(1.45); opacity: 0; } }
 @keyframes orb-talk { from { transform: scale(1); } to { transform: scale(1.055); } }
+@keyframes orb-listen-pulse {
+  0%, 100% { transform: scale(1.02); }
+  22% { transform: scale(1.075); }
+  38% { transform: scale(1.03); }
+  58% { transform: scale(1.06); }
+  76% { transform: scale(1.02); }
+}
+/* click feedback: an expanding ring + sparks flying out along fixed angles */
+.orb-burst { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+.orb-burst-ring {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid color-mix(in oklab, var(--ac) 80%, white);
+  animation: orb-burst-ring 0.7s ease-out forwards;
+}
+@keyframes orb-burst-ring { from { transform: scale(1); opacity: 0.85; } to { transform: scale(1.9); opacity: 0; } }
+.orb-spark {
+  position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px;
+  border-radius: 50%; background: color-mix(in oklab, var(--ac) 70%, white);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--ac) 80%, transparent);
+  animation: orb-spark 0.7s ease-out forwards;
+}
+@keyframes orb-spark {
+  from { transform: rotate(var(--ang)) translateX(calc(var(--orb) * 0.48)) scale(1); opacity: 1; }
+  to { transform: rotate(var(--ang)) translateX(calc(var(--orb) * 1.1)) scale(0.2); opacity: 0; }
+}
 
 /* Standing by must not continuously repaint the GPU. Status remains live, and
    active listening/thinking/speaking retains its motion. Native visibility also
