@@ -246,6 +246,33 @@ async fn set_aux_window(app: tauri::AppHandle, window: tauri::WebviewWindow, lab
     Ok(())
 }
 
+/// Ask the release feed for a newer version and, if there is one, download, verify its
+/// signature, install it and restart. A failure only logs: the app keeps running.
+#[cfg(desktop)]
+fn check_for_update(handle: tauri::AppHandle) {
+    use tauri_plugin_updater::UpdaterExt;
+    tauri::async_runtime::spawn(async move {
+        let updater = match handle.updater() {
+            Ok(updater) => updater,
+            Err(error) => {
+                eprintln!("updater: not available: {error}");
+                return;
+            }
+        };
+        match updater.check().await {
+            Ok(Some(update)) => {
+                eprintln!("updater: installing version {}", update.version);
+                match update.download_and_install(|_, _| {}, || {}).await {
+                    Ok(()) => handle.restart(),
+                    Err(error) => eprintln!("updater: install failed: {error}"),
+                }
+            }
+            Ok(None) => eprintln!("updater: already on the latest version"),
+            Err(error) => eprintln!("updater: check failed: {error}"),
+        }
+    });
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -266,6 +293,18 @@ pub fn run() {
                 quitting: AtomicBool::new(false),
             });
             app.manage(control_tint::ControlTint::new());
+
+            // Self-update: on start, look for a newer signed release of this fork and
+            // install it (passive installer, then restart). Skipped in dev builds.
+            #[cfg(desktop)]
+            {
+                if !cfg!(debug_assertions) && !skip_spawn {
+                    match app.handle().plugin(tauri_plugin_updater::Builder::new().build()) {
+                        Ok(()) => check_for_update(app.handle().clone()),
+                        Err(error) => eprintln!("warning: updater plugin failed to initialize: {error}"),
+                    }
+                }
+            }
 
             #[cfg(desktop)]
             {
