@@ -5400,7 +5400,7 @@ def _schedule_voice_preloads() -> None:
 # The bundled wake-word model only knows "hey jarvis", so in always-on mode the
 # transcript itself is the wake word: speech without the name is ignored, and after
 # Karim answers, the conversation stays open for a while so follow-ups need no name.
-_WAKE_NAME_RE = re.compile(r"(كريم|كَرِيم|كريـم|karim|kareem|careem|jarvis|جارفيس)", re.IGNORECASE)
+_WAKE_NAME_RE = re.compile(r"(كر[يىئ]+م|كاري?م|كَرِيم|كريـم|كرم(?![ةا])|ك[ا]?ريم|ka+r[ie]+m|kar+eem|careem|jarvis|جارفيس)", re.IGNORECASE)
 _WAKE_OPEN_S = 40.0
 _wake_open_until = 0.0
 

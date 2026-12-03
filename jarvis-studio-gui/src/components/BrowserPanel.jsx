@@ -152,7 +152,7 @@ export default function BrowserPanel() {
             <div className="bp-logo-ring">
               <span className="bp-logo" aria-hidden="true">◆</span>
             </div>
-            <span className="bp-min-title">JARVIS</span>
+            <span className="bp-min-title">Karim</span>
           </div>
           <div className="bp-hdr-actions">
             <span className={`bp-pill ${pill.cls}`}>{pill.label}</span>
@@ -203,7 +203,7 @@ export default function BrowserPanel() {
             <span className="bp-logo" aria-hidden="true">◆</span>
           </div>
           <div className="bp-title-block">
-            <span className="bp-title">JARVIS</span>
+            <span className="bp-title">Karim</span>
             <span className="bp-subtitle">Browser control</span>
           </div>
         </div>

@@ -272,7 +272,7 @@ export function JarvisHUD({
       <main className="home-main">
         <aside className="home-col home-col--left" aria-label="Left cards" {...dropZone("left")}>{column("left")}</aside>
 
-        <section className="home-hero" aria-label="JARVIS">
+        <section className="home-hero" aria-label="Karim">
           {(kui.showClock || !kui.minimal) && <HeroClock active={visible} />}
           <Core active={visible} status={shownStatus} rgb={c.rgb} onClick={busy ? onStop : onListen}
                 label={busy ? t("orb.stop") : t("orb.talk")} />

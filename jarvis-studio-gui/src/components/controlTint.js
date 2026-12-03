@@ -6,8 +6,8 @@ export function shouldShowControlTint(connected, control, tasks) {
 }
 
 const CONTROL_PRESENTATION = {
-  active: { title: "JARVIS CONTROLLING", badge: "LIVE", banner: "JARVIS is controlling your mouse and keyboard", description: "Working…" },
-  paused: { title: "CONTROL PAUSED", badge: "PAUSED", banner: "Computer control is paused", description: "Paused — JARVIS is holding." },
+  active: { title: "KARIM CONTROLLING", badge: "LIVE", banner: "Karim is controlling your mouse and keyboard", description: "Working…" },
+  paused: { title: "CONTROL PAUSED", badge: "PAUSED", banner: "Computer control is paused", description: "Paused — Karim is holding." },
   waiting: { title: "WAITING FOR CONTROL", badge: "WAITING", banner: "Waiting for computer control", description: "Waiting for computer-control permission…" },
   armed: { title: "CONTROL ARMED", badge: "READY", banner: "Computer control is armed", description: "Ready — waiting for a desktop task." },
 };

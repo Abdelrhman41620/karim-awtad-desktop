@@ -57,7 +57,7 @@ export default function CameraOCR({ onClose, sendOcr, result, connected, onNotif
       setError("");
       const frame = captureFrame(video.current);
       const id = sendOcr(frame, from, to);
-      if (id == null) throw new Error("JARVIS is disconnected. Reconnect and try again.");
+      if (id == null) throw new Error("Karim is disconnected. Reconnect and try again.");
       dispatch({ type: "start", id, image: frame });
       clearTimeout(timer.current);
       timer.current = setTimeout(() => dispatch({ type: "timeout", id }), 185000);
@@ -94,7 +94,7 @@ export default function CameraOCR({ onClose, sendOcr, result, connected, onNotif
             }}>Retry camera</button>}
           </div>
           {(!connected || error || request.error || answer?.error) && <p className="camera-ocr-error" role="alert">
-            {!connected ? "JARVIS is disconnected. Waiting to reconnect…" : error || request.error || answer.error}</p>}
+            {!connected ? "Karim is disconnected. Waiting to reconnect…" : error || request.error || answer.error}</p>}
           {busy && <p role="status">Reading the captured frame…</p>}
           {answer?.message && <p role="status">{answer.message}</p>}
           {answer && (answer.text || answer.translation) && <div className="camera-ocr-results">

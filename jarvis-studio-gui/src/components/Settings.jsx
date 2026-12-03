@@ -536,7 +536,7 @@ function WhatsAppSection({ waState, onWhatsApp }) {
         </div>
       )}
       <Row stack title="Other numbers that may command JARVIS"
-           desc="Optional — e.g. your own number if JARVIS is linked to a second one. Everyone else, and every group, is ignored.">
+           desc="Optional — e.g. your own number if Karim is linked to a second one. Everyone else, and every group, is ignored.">
         <form className="field-row" onSubmit={(e) => { e.preventDefault(); set({ allow: allowText }); setAllow(null); }}>
           <input type="text" className="field field--mono" placeholder="+91 98765 43210, …" value={allowText}
                  aria-label="Allowed numbers" onChange={(e) => setAllow(e.target.value)} />
@@ -555,7 +555,7 @@ function WhatsAppSection({ waState, onWhatsApp }) {
         <Note tone="warn">
           This uses an unofficial WhatsApp client (the WhatsApp Web protocol). It isn&apos;t covered by
           WhatsApp&apos;s terms, and WhatsApp can restrict accounts that use one. Linking a second number for
-          JARVIS is the cautious option.
+          Karim is the cautious option.
         </Note>
       </div>
       {(st.status === "connected" || st.number) && (
@@ -1400,7 +1400,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
             {current.id === "interface" && (<>
               <Card title="Floating status pill">
                 <Row label title="Show the pill in other apps"
-                     desc="A small pill above the taskbar shows whether JARVIS is listening, thinking or speaking, with a stop button. It never shows on the JARVIS window itself.">
+                     desc="A small pill above the taskbar shows whether Karim is listening, thinking or speaking, with a stop button. It never shows on the Karim window itself.">
                   <Switch checked={ovlEnabled} onChange={setOvlEnabled} label="Show the floating pill" />
                 </Row>
                 {ovlEnabled && (

@@ -251,7 +251,7 @@ export default function Overlay() {
           <CircuitLayer />
 
           {displayStatus === "idle" && (
-            <div className="pill-brand" aria-hidden="true">JARVIS</div>
+            <div className="pill-brand" aria-hidden="true">Karim</div>
           )}
 
           <div className="pill-state" aria-live="polite">

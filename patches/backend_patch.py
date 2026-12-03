@@ -2,7 +2,10 @@
 # 1) internet probe tries several hosts (8.8.8.8:53 alone is blocked on some networks),
 # 2) the startup sequence no longer waits forever for "internet" and retries speech 3x not 8x,
 # 3) timing lines in backend.log ([Startup] ...) show where the time goes.
+import re
 import socket as _socket
+
+_WAKE_NAME_RE = re.compile(r"(كر[يىئ]+م|كاري?م|كَرِيم|كريـم|كرم(?![ةا])|ك[ا]?ريم|ka+r[ie]+m|kar+eem|careem|jarvis|جارفيس)", re.IGNORECASE)
 
 
 def _karim_has_internet() -> bool:
