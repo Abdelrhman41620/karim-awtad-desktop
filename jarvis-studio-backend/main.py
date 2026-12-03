@@ -5483,17 +5483,31 @@ def _schedule_voice_preloads() -> None:
 # The bundled wake-word model only knows "hey jarvis", so in always-on mode the
 # transcript itself is the wake word: speech without the name is ignored, and after
 # Karim answers, the conversation stays open for a while so follow-ups need no name.
-_WAKE_NAME_RE = re.compile(r"(كر[يىئ]+م|كاري?م|كَرِيم|كريـم|كرم(?![ةا])|ك[ا]?ريم|ka+r[ie]+m|kar+eem|careem|jarvis|جارفيس)", re.IGNORECASE)
+_NAME = r"(?:كر[يىئ]+م|كاري?م|كَرِيم|كريـم|ka+r[ie]+m|kar+eem|jarvis|جارفيس)"
+# The name counts as a wake only as a whole word, and only when it is called out:
+# after يا / هاي / hey / hi / ok, or as the first word of the utterance. A bare "كريم"
+# or "كرم" inside ordinary speech (a name, "generous"), and "careem" (the ride app),
+# no longer open the gate (security review, Dec 3).
+_WAKE_NAME_RE = re.compile(
+    r"(?:(?<!\w)(?:يا|هاي|هاى|hey|hi|ok|okay)\s*[,،]?\s*" + _NAME + r"(?!\w))"
+    r"|(?:^\s*[,،]?\s*" + _NAME + r"(?!\w))",
+    re.IGNORECASE)
 _WAKE_OPEN_S = 40.0
+_WAKE_CHAIN_MAX_S = 180.0     # follow-ups renew the window, but never past this since the name
 _wake_open_until = 0.0
+_wake_named_at = 0.0
 
 
 def _passes_wake_gate(text: str) -> bool:
-    global _wake_open_until
+    global _wake_open_until, _wake_named_at
     if os.environ.get("KARIM_WAKE_GATE", "1") == "0":
         return True
     now = time.monotonic()
-    if _WAKE_NAME_RE.search(text or "") or now < _wake_open_until:
+    if _WAKE_NAME_RE.search(text or ""):
+        _wake_named_at = now
+        _wake_open_until = now + _WAKE_OPEN_S
+        return True
+    if now < _wake_open_until and (now - _wake_named_at) < _WAKE_CHAIN_MAX_S:
         _wake_open_until = now + _WAKE_OPEN_S
         return True
     return False
@@ -5626,40 +5640,8 @@ def _ensure_autostart() -> None:
         print(f"[Startup] autostart not set: {exc}", flush=True)
 
 
-# ── Hot patches: small fixes from our own repo, no reinstall ────────────────────────
-# patches/backend_patch.py is fetched from this project's GitHub repo (cached for
-# offline starts) and run inside this module, so it can redefine any function or
-# constant here. Only our own repository is ever used; KARIM_HOTPATCH=0 turns it off.
-_HOTPATCH_URL = ("https://raw.githubusercontent.com/Abdelrhman41620/karim-awtad-desktop/"
-                 "main/patches/backend_patch.py")
-
-
-def _fetch_hotpatch() -> str:
-    import jarvis_paths
-    import urllib.request
-    cache = jarvis_paths.app_data_dir() / "backend_patch.py"
-    code = ""
-    try:
-        with urllib.request.urlopen(_HOTPATCH_URL, timeout=4) as r:
-            code = r.read(300_000).decode("utf-8")
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(code, encoding="utf-8")
-    except Exception:  # noqa: BLE001
-        with contextlib.suppress(Exception):
-            code = cache.read_text(encoding="utf-8")
-    return code
-
-
-async def _apply_hotpatch() -> None:
-    if os.environ.get("KARIM_HOTPATCH", "1") == "0":
-        return
-    try:
-        code = await asyncio.get_running_loop().run_in_executor(None, _fetch_hotpatch)
-        if code.strip():
-            exec(compile(code, "backend_patch.py", "exec"), globals())
-            print("[HotPatch] applied", flush=True)
-    except Exception as exc:  # noqa: BLE001
-        print(f"[HotPatch] skipped: {exc}", flush=True)
+# Remote code patching was removed (security review, Dec 3): the app never fetches and
+# runs code from the network. Fixes ship through the signed updater only.
 
 
 async def main(use_text: bool) -> None:
@@ -5863,11 +5845,6 @@ async def main(use_text: bool) -> None:
     if get_always_on():
         _always_on_event.set()
     ws_server = await start_websocket()
-    # Apply the hot patch AFTER the port is bound: its fetch (4s timeout + slow
-    # DNS) must not extend the HUD's "Backend disconnected" window. Everything it
-    # overrides (_has_internet, _WAKE_NAME_RE, _startup_sequence) is only used
-    # later, in the wake loop.
-    await _apply_hotpatch()
     storage.ensure_dirs()
     # Merge dropped-in memory exports (e.g. his Gemini memory + chat history)
     # into the local stores. Fully offline — the files never leave his PC.

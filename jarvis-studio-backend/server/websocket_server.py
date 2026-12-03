@@ -591,11 +591,9 @@ def client_accepts_event(client, event: str) -> bool:
 
 
 def _legacy_remote_bearer_valid(websocket: WebSocketServerProtocol) -> bool:
-    return bool(
-        _ALLOW_LEGACY_REMOTE_BEARER
-        and _REQUIRED_TOKEN
-        and hmac.compare_digest(_offered_bearer(websocket), _REQUIRED_TOKEN)
-    )
+    # Removed (security review, Dec 3): a remote client must pair a device identity;
+    # the shared session token never authorises a non-loopback connection.
+    return False
 
 
 # Handshake outcome sentinel: the peer never finished in time (slow phone
@@ -913,27 +911,21 @@ def _authorized(websocket: WebSocketServerProtocol) -> bool:
         return False
 
     if is_loopback:
-        # PRESERVED VERBATIM from the known-working backend (do NOT tighten): an
-        # allow-listed Origin is the bundled WebView (a browser forbids a web page
-        # from forging Origin, so this already rules out cross-site abuse of the
-        # local port) and is trusted WITHOUT also demanding the token — the token
-        # IPC proved fragile in the packaged app, and requiring it here is exactly
-        # what risks a HUD that silently can't connect. Originless local clients
-        # (a native tool) still need the token.
-        if origin:
-            return True
+        # Origin alone is never enough: any local process can set that header. When a
+        # session token is configured (always, in the installed app) EVERY loopback
+        # client must present it. Only a token-less dev run lets the bundled WebView
+        # origin through, and originless clients are still refused there.
         if not _REQUIRED_TOKEN:
+            if origin:
+                return True
             print("[WebSocket] Rejected originless local connection with no token configured.", flush=True)
             return False
         token = _offered_bearer(websocket)
         if not token or not hmac.compare_digest(token, _REQUIRED_TOKEN):
-            print("[WebSocket] Rejected originless local connection: token mismatch.", flush=True)
+            print("[WebSocket] Rejected local connection: token missing or wrong.", flush=True)
             return False
         return True
 
-    if _legacy_remote_bearer_valid(websocket):
-        print("[WebSocket] WARNING: development-only legacy remote bearer enabled.", flush=True)
-        return True
     if _identity_registry is None:
         print("[WebSocket] Rejected remote connection: device identity is unavailable.", flush=True)
         return False

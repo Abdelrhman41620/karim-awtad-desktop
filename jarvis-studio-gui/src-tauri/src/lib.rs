@@ -25,18 +25,14 @@ fn tray_icon() -> tauri::image::Image<'static> {
 }
 
 fn random_token() -> String {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    let mut hasher = DefaultHasher::new();
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos()
-        .hash(&mut hasher);
-    std::process::id().hash(&mut hasher);
-    format!("{:016x}", hasher.finish())
+    // 256 bits from std's per-instance OS-seeded SipHash keys (RandomState draws its
+    // keys from the OS CSPRNG), not from the clock and pid, which a local process
+    // could guess.
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+    (0..4)
+        .map(|_| format!("{:016x}", RandomState::new().build_hasher().finish()))
+        .collect::<String>()
 }
 
 fn bundled_backend_dir(app: &tauri::App) -> Option<PathBuf> {
@@ -99,11 +95,11 @@ fn apply_windows_no_window(cmd: &mut Command) {
 fn spawn_process(cmd: &mut Command, label: &str) -> Option<Child> {
     match cmd.spawn() {
         Ok(child) => {
-            eprintln!("[JARVIS] Started {label}");
+            eprintln!("[Karim] Started {label}");
             Some(child)
         }
         Err(error) => {
-            eprintln!("[JARVIS] Couldn't start backend ({label}): {error}");
+            eprintln!("[Karim] Couldn't start backend ({label}): {error}");
             None
         }
     }
@@ -170,7 +166,7 @@ fn confine_to_job(child: &Child) {
     unsafe {
         let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
         if job.is_null() {
-            eprintln!("[JARVIS] CreateJobObject failed; backend may orphan on crash");
+            eprintln!("[Karim] CreateJobObject failed; backend may orphan on crash");
             return;
         }
         let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
@@ -182,11 +178,11 @@ fn confine_to_job(child: &Child) {
             std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
         ) == 0
         {
-            eprintln!("[JARVIS] SetInformationJobObject failed; backend may orphan");
+            eprintln!("[Karim] SetInformationJobObject failed; backend may orphan");
             return;
         }
         if AssignProcessToJobObject(job, child.as_raw_handle() as _) == 0 {
-            eprintln!("[JARVIS] AssignProcessToJobObject failed; backend may orphan");
+            eprintln!("[Karim] AssignProcessToJobObject failed; backend may orphan");
         }
         // `job` is intentionally NOT closed: its handle must outlive this function and
         // stay open for the GUI's lifetime for KILL_ON_JOB_CLOSE to fire on exit.
@@ -219,7 +215,7 @@ fn spawn_backend(app: &tauri::App, token: &str) -> Option<Child> {
     } else if let Some(dir) = dev_python_backend_dir() {
         spawn_python_backend(&dir, token)
     } else {
-        eprintln!("[JARVIS] No backend found (bundle or dev source tree).");
+        eprintln!("[Karim] No backend found (bundle or dev source tree).");
         None
     };
     if let Some(ref c) = child {
@@ -361,11 +357,11 @@ pub fn run() {
             }
 
             let quit =
-                MenuItem::with_id(app, "quit", "Quit JARVIS", true, None::<&str>)?;
+                MenuItem::with_id(app, "quit", "Quit Karim", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&quit])?;
 
             let _tray = TrayIconBuilder::with_id("main")
-                .tooltip("JARVIS")
+                .tooltip("Karim")
                 .icon(tray_icon())
                 .menu(&menu)
                 .on_menu_event(|app, event| {
@@ -444,7 +440,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while running JARVIS")
+        .expect("error while running Karim")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
                 if let Some(tint) = app.try_state::<control_tint::ControlTint>() { tint.shutdown(); }
