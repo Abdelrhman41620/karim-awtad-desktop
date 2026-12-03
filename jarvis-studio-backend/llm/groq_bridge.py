@@ -822,6 +822,19 @@ def set_stt(mode: str) -> str:
     return _config["stt"]
 
 
+def _audio_mime(filename: str) -> str:
+    """Multipart content-type for the clip's container (Groq sniffs from it)."""
+    if filename.endswith(".ogg"):
+        return "audio/ogg"
+    if filename.endswith(".webm"):
+        return "audio/webm"
+    if filename.endswith(".mp3"):
+        return "audio/mpeg"
+    if filename.endswith(".m4a"):
+        return "audio/mp4"
+    return "audio/wav"
+
+
 async def transcribe_audio(wav_bytes: bytes, prompt: str = "",
                            filename: str = "speech.wav") -> "str | None":
     """Transcribe spoken audio via Groq Whisper (whisper-large-v3-turbo).
@@ -848,8 +861,7 @@ async def transcribe_audio(wav_bytes: bytes, prompt: str = "",
             f"{GROQ_BASE_URL}/audio/transcriptions",
             headers={"Authorization": f"Bearer {_api_key}"},
             data=data,
-            files={"file": (filename, wav_bytes,
-                            "audio/ogg" if filename.endswith(".ogg") else "audio/wav")},
+            files={"file": (filename, wav_bytes, _audio_mime(filename))},
         )
         if resp.status_code != 200:
             print(f"[STT] Groq transcription HTTP {resp.status_code}: "
@@ -883,7 +895,7 @@ async def _transcribe_via_proxy(wav_bytes: bytes, prompt: str, filename: str) ->
             resp = await _client().post(
                 STT_PROXY_URL, content=wav_bytes, timeout=12.0,
                 headers={"x-karim-key": STT_PROXY_TOKEN, "x-prompt": quote(prompt),
-                         "content-type": "audio/ogg" if filename.endswith(".ogg") else "audio/wav"})
+                         "content-type": _audio_mime(filename)})
             if resp.status_code == 200:
                 return (resp.json().get("text") or "").strip()
             last = f"HTTP {resp.status_code}: {resp.text[:120]}"

@@ -109,6 +109,9 @@ export function useWebSocket(view = "main") {
     });
   };
   const [warnings, setWarnings]     = useState([]);
+  // Composer voice clips: the backend's answer to a transcribe_upload —
+  // {id, text} to confirm/edit in the composer, or {id, error} (upload|empty).
+  const [voiceResult, setVoiceResult] = useState(null);
   const [sysInfo, setSysInfo]       = useState({ model_override: "", tts: "edge-tts", wakeWord: "hey_jarvis", ram: null, vram: null });
   const [isConnected, setIsConnected] = useState(false);
   const [wakeTriggered, setWakeTriggered] = useState(0); // increments on each wake event
@@ -199,6 +202,15 @@ export function useWebSocket(view = "main") {
             document.documentElement.style.setProperty(
               "--mic-level", String(Math.max(0, Math.min(1, Number(msg.data) || 0))));
             break;
+          case "transcript": {
+            // Composer voice clip came back from the backend. It never becomes
+            // a message by itself — the composer shows it for confirm/edit.
+            const d = msg.data;
+            if (d && typeof d === "object") {
+              setVoiceResult({ ...d, id: Date.now() + Math.random() });
+            }
+            break;
+          }
           case "transcription": {
             // Normal pipeline sends a plain string → one user bubble per turn.
             // Native-audio sends {text, uid} as the live transcript builds, so we
@@ -756,6 +768,23 @@ export function useWebSocket(view = "main") {
     reader.readAsDataURL(file);
   }, [wsSend]);
 
+  // ── Composer voice clip: upload for server-side transcription ─────────────
+  // The answer comes back as a `transcript` event (voiceResult) — never sent
+  // on its own; the user confirms or edits the text in the composer first.
+  const sendVoiceClip = useCallback((blob) => {
+    const fail = () => setVoiceResult({ error: "upload", id: Date.now() + Math.random() });
+    const reader = new FileReader();
+    reader.onerror = fail;
+    reader.onload = () => {
+      if (wsRef.current?.readyState !== WebSocket.OPEN) { fail(); return; }
+      wsSend({
+        type: "transcribe_upload",
+        data: { name: "clip.webm", data: reader.result },
+      });
+    };
+    reader.readAsDataURL(blob);
+  }, [wsSend]);
+
   // ── Remote mobile control senders ───────────────────────────────────────
   // Mint a fresh QR pairing challenge (the payload streams back as device.pairing).
   const createPairing = useCallback((name = "Aura phone") => {
@@ -794,7 +823,7 @@ export function useWebSocket(view = "main") {
     resetConversation, newConversation, openConversation, deleteConversation, listConversations, clearConversations,
     memory, listMemory, rememberFact, forgetMemory, saveRoutine, runRoutine, routineResult,
     sendOcr, sendLocation, sendManualLocation, respondPermission, respondClarify, setMute, runAction,
-    setBrowserOpen, sendUpload, sendScreen, setAlwaysOnMode, setConversationModeOn,
+    setBrowserOpen, sendUpload, sendVoiceClip, voiceResult, sendScreen, setAlwaysOnMode, setConversationModeOn,
     setOverlay, wsSend, gestureAction,
   };
 }

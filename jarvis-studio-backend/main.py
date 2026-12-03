@@ -143,7 +143,8 @@ def _setup_snapshot_for_replay():
     return {"stage": "snapshot", **snap}
 from wake_word.base import WakeWordDetector
 from transcription.whisper_transcriber import (
-    transcribe, transcribe_clip, transcribe_voice_note, preload as preload_whisper,
+    transcribe, transcribe_clip, transcribe_voice_note, transcribe_uploaded,
+    preload as preload_whisper,
     set_stt as set_transcriber_stt, set_level_listener, TranscriptionError,
 )
 from wake_word.capture import command_after_wake, is_noise as is_noise_transcript
@@ -4675,6 +4676,31 @@ async def handle_ocr_translate(data) -> None:
     await send_to_current("ocr_result", result)
 
 
+async def handle_transcribe_upload(data) -> None:
+    """A voice clip recorded in the chat composer (getUserMedia → MediaRecorder).
+    Transcribe it server-side and hand the text BACK to the composer — the user
+    confirms or edits before sending; nothing here ever auto-sends. Failures come
+    back as coded errors the UI shows: "upload" (unreadable clip), "empty"
+    (nothing recognised — the UI says "didn't catch that", never invents text)."""
+    if not isinstance(data, dict):
+        return
+    name = data.get("name") or "clip.webm"
+    raw = data.get("data") or ""
+    b64 = raw.split(",", 1)[1] if raw.startswith("data:") and "," in raw else raw
+    blob, decode_error = _decode_upload_b64(b64)
+    if decode_error or blob is None:
+        await emit("transcript", {"error": "upload"})
+        return
+    try:
+        text = await transcribe_uploaded(blob, name)
+    except Exception:  # noqa: BLE001 — never leave the composer hanging
+        text = ""
+    if text:
+        await emit("transcript", {"text": text})
+    else:
+        await emit("transcript", {"error": "empty"})
+
+
 async def handle_chat_upload(data) -> None:
     """A file the user attached in the chat. Images → the vision model; PDFs/text
     → extract locally then a follow-up turn (the same path JARVIS uses to 'read'
@@ -5693,6 +5719,7 @@ async def main(use_text: bool) -> None:
     register_handler("browser_control", handle_browser_control)
     register_handler("browser_panel", handle_browser_panel)
     register_handler("chat_upload", handle_chat_upload)
+    register_handler("transcribe_upload", handle_transcribe_upload)
     register_handler("ocr_translate", handle_ocr_translate)
     register_handler("set_screen", handle_set_screen)
     register_handler("set_overlay", handle_set_overlay)

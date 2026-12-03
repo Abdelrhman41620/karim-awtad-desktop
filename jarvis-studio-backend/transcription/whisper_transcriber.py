@@ -363,6 +363,42 @@ async def transcribe_voice_note(data: bytes) -> str:
     return await _groq_transcribe(data, prompt="كريم، Karim.", filename="voice.ogg")
 
 
+# GUI composer voice clips (getUserMedia → MediaRecorder): bigger than a wake
+# clip, and the user controls start/stop, so no endpointing applies at all —
+# long clips are never truncated here. Groq's own ceiling is 25 MB; keep
+# headroom so a multi-minute note always fits.
+_UPLOAD_MAX_BYTES = 20 * 1024 * 1024
+
+# Whisper invents these on speech-free audio (fan noise, chatter): a short
+# generic word it was primed with or picked up from training. The composer's
+# rule is NEVER an invented sentence, so an exact match on one of these is
+# reported as "empty" (the UI says "didn't catch that") — a real one-word
+# message like "تمام" still passes.
+_HALLUCINATIONS = {
+    "okay", "ok", "thank you", "thanks", "thanks for watching", "you",
+    "bye", "so", "the", "yeah", "yes", "no", "hmm", "uh",
+    # the prompt hint echoed back verbatim — the classic noise hallucination
+    "karim", "كريم", "يا كريم", "هاي كريم", "يا قائد", "hey karim",
+}
+
+
+def _is_hallucination(text: str) -> bool:
+    norm = (text or "").strip().lower().strip("!.،.。? ")
+    return norm in _HALLUCINATIONS
+
+
+async def transcribe_uploaded(data: bytes, filename: str = "clip.webm") -> str:
+    """A clip recorded in the chat composer, straight to Groq (no local decode).
+    The hint stays minimal — a long prompt is what Whisper echoes back as a
+    fake transcript on noise."""
+    if not data or len(data) > _UPLOAD_MAX_BYTES:
+        return ""
+    text = await _groq_transcribe(data, prompt="كريم، يا قائد. Karim.", filename=filename)
+    if _is_hallucination(text):
+        return ""
+    return text or ""
+
+
 async def transcribe_clip(audio: np.ndarray) -> str:
     """Transcribe a clip the wake detector recorded (the 3 s before "Hey Jarvis" plus
     the command). The hint is the name alone, never "Hey Jarvis": Whisper can echo

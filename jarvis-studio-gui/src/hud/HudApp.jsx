@@ -8,6 +8,7 @@ import HeaderTools from "./HeaderTools";
    (density, which cards show, and where — drag a card's header to move it). */
 
 import { useState, useEffect, useRef } from "react";
+import { useVoiceRecorder } from "../hooks/useVoiceRecorder";
 import "./hud.css";
 import "./home.css";
 import Orb from "./Orb";
@@ -65,46 +66,131 @@ function HeroClock({ active }) {
 }
 
 /* The ask box: a message goes straight to JARVIS and the reply appears above it. */
-function AskBar({ inputRef, onSend, onListen, onUpload, status, placeholder }) {
+export function AskBar({ inputRef, onSend, onListen, onUpload, voice, status, placeholder }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
+  // idle | recording | transcribing — the composer voice-clip flow
+  const [phase, setPhase] = useState("idle");
+  const [voiceErr, setVoiceErr] = useState("");     // coded: permission|upload|empty|unsupported|start
+  const [fromVoice, setFromVoice] = useState(false);
+  const rec = useVoiceRecorder();
   const fileRef = useRef(null);
+  const seenVoice = useRef(null);
+
+  // The backend's transcript lands IN THE COMPOSER for confirm/edit — it is
+  // never sent on its own. Errors are shown, never replaced with a guess.
+  useEffect(() => {
+    const r = voice?.result;
+    if (!r || r.id === seenVoice.current) return;
+    seenVoice.current = r.id;
+    setPhase("idle");
+    if (r.text) {
+      setText(r.text);
+      setFromVoice(true);
+      inputRef?.current?.focus();
+    } else {
+      setVoiceErr(r.error || "empty");
+    }
+  }, [voice?.result, inputRef]);
+
   const submit = (e) => {
     e.preventDefault();
-    const t = text.trim();
-    if (!t) return;
-    onSend(t);
+    const txt = text.trim();
+    if (!txt) return;
+    onSend(txt);
     setText("");
+    setFromVoice(false);
+    setVoiceErr("");
   };
   const pickFile = (e) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (f && onUpload) onUpload(f, text.trim());
     setText("");
+    setFromVoice(false);
   };
+
+  const startVoice = async () => {
+    setVoiceErr("");
+    setText("");
+    setFromVoice(false);
+    const ok = await rec.start();
+    if (ok === true) setPhase("recording");
+    else setVoiceErr(ok || "start");
+  };
+  const stopVoice = async () => {
+    setPhase("transcribing");
+    const blob = await rec.stop();
+    if (blob) voice?.send(blob);
+    else { setPhase("idle"); setVoiceErr("empty"); }
+  };
+  const cancelVoice = () => { rec.cancel(); setPhase("idle"); };
+  const retryVoice = () => { setText(""); setFromVoice(false); startVoice(); };
+
+  if (phase === "recording") {
+    return (
+      <div className="ask ask--recording" role="group" aria-label={t("voice.recording")}>
+        <span className="ask-rec-dot" aria-hidden="true" />
+        <span className="ask-rec-meter" aria-hidden="true">
+          <span style={{ transform: `scaleX(${Math.max(0.02, rec.level)})` }} />
+        </span>
+        <span className="ask-rec-label">{t("voice.recording")}</span>
+        <button type="button" className="ask-btn" onClick={cancelVoice}
+                aria-label={t("voice.cancel")} title={t("voice.cancel")}>
+          <Icon name="close" size={16} />
+        </button>
+        <button type="button" className="ask-btn ask-btn--send" onClick={stopVoice}
+                aria-label={t("voice.stop")} title={t("voice.stop")}>
+          <Icon name="check" size={17} />
+        </button>
+      </div>
+    );
+  }
+  if (phase === "transcribing") {
+    return (
+      <div className="ask ask--recording ask--busy" role="status">
+        <span className="ask-rec-spin" aria-hidden="true" />
+        <span className="ask-rec-label">{t("voice.transcribing")}</span>
+      </div>
+    );
+  }
   return (
-    <form className="ask" onSubmit={submit}>
-      <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)}
-             placeholder={placeholder || t("ask.placeholder")} aria-label={t("ask.label")} />
-      {!text && <kbd className="ask-kbd" title={t("ask.slashTitle")}>/</kbd>}
-      <button type="button" className={`ask-btn${status === "listening" ? " is-on" : ""}`}
-              onClick={onListen} aria-label={t("ask.talk")} title={t("ask.talkTitle")}>
-        <Icon name="mic" size={17} />
-      </button>
-      {onUpload && (
-        <>
-          <input ref={fileRef} type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.log"
-                 onChange={pickFile} style={{ display: "none" }} />
-          <button type="button" className="ask-btn" onClick={() => fileRef.current?.click()}
-                  aria-label={t("ask.attach")} title={t("ask.attach")}>
-            <Icon name="attach" size={17} />
+    <>
+      <form className="ask" onSubmit={submit}>
+        <input ref={inputRef} value={text} onChange={(e) => { setText(e.target.value); setFromVoice(false); }}
+               placeholder={placeholder || t("ask.placeholder")} aria-label={t("ask.label")} />
+        {!text && <kbd className="ask-kbd" title={t("ask.slashTitle")}>/</kbd>}
+        {fromVoice && text.trim() && (
+          <button type="button" className="ask-btn" onClick={retryVoice}
+                  aria-label={t("voice.retry")} title={t("voice.retry")}>
+            <Icon name="restart" size={16} />
           </button>
-        </>
+        )}
+        <button type="button" className={`ask-btn${status === "listening" ? " is-on" : ""}`}
+                onClick={startVoice} aria-label={t("voice.record")} title={t("voice.recordTitle")}>
+          <Icon name="mic" size={17} />
+        </button>
+        {onUpload && (
+          <>
+            <input ref={fileRef} type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.log"
+                   onChange={pickFile} style={{ display: "none" }} />
+            <button type="button" className="ask-btn" onClick={() => fileRef.current?.click()}
+                    aria-label={t("ask.attach")} title={t("ask.attach")}>
+              <Icon name="attach" size={17} />
+            </button>
+          </>
+        )}
+        <button type="submit" className="ask-btn ask-btn--send" disabled={!text.trim()} aria-label={t("ask.send")} title={t("ask.send")}>
+          <Icon name="send" size={17} />
+        </button>
+      </form>
+      {voiceErr && (
+        <div className="ask-voice-err" role="alert">
+          {t(`voice.${voiceErr}`, null, t("voice.empty"))}
+          <button type="button" onClick={retryVoice}>{t("voice.retry")}</button>
+        </div>
       )}
-      <button type="submit" className="ask-btn ask-btn--send" disabled={!text.trim()} aria-label={t("ask.send")} title={t("ask.send")}>
-        <Icon name="send" size={17} />
-      </button>
-    </form>
+    </>
   );
 }
 
@@ -154,6 +240,7 @@ export function JarvisHUD({
   onListen,
   onReset,
   onUpload,
+  voice,                       // { result, send } — composer voice-clip flow
   taskModelTiers = [],
   taskTier = "auto",            // the saved model level (chat picker ↔ Settings)
   onTaskTier,
@@ -319,7 +406,7 @@ export function JarvisHUD({
 
           {agentMode && <AgentRow active={activeAgent} onPick={onPickAgent} />}
           <div className="ask-wrap" onFocus={() => setAskFocus(true)} onBlur={() => setAskFocus(false)}>
-          <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} onUpload={onUpload} status={status}
+          <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} onUpload={onUpload} voice={voice} status={status}
                   placeholder={agentMode && activeAgent !== "auto"
                     ? t("ask.agent", { name: agentPick(activeAgent).name }) : t("ask.placeholder")} />
           </div>

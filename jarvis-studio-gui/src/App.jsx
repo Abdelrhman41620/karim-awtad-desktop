@@ -91,6 +91,7 @@ export default function App() {
     sendLocation, sendManualLocation, triggerListen, stopSpeech,
     stopControl, finishListen, pttStart,
     respondPermission, respondClarify, setMute, runAction, setBrowserOpen, sendUpload,
+    sendVoiceClip, voiceResult,
     sendScreen, setAlwaysOnMode, setConversationModeOn, wsSend, gestureAction,
   } = useWebSocket();
   const kui = useKarimUi();
@@ -619,6 +620,7 @@ export default function App() {
           onListen={triggerListen}
           onReset={resetConversation}
           onUpload={sendUpload}
+          voice={{ result: voiceResult, send: sendVoiceClip }}
           onNotify={notify}
           taskModelTiers={sysInfo.task_model_tiers || []}
           taskTier={sysInfo.task_tier || "auto"}
