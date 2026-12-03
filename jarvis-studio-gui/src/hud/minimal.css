@@ -46,77 +46,26 @@
 .home--minimal .orb:active .orb-ball { animation: orb-press .35s ease; }
 @keyframes orb-press { 0% { transform: scale(1); } 35% { transform: scale(.88); } 100% { transform: scale(1); } }
 
-/* ── Living backdrop (minimal only) ───────────────────────────────────────────
-   Soft radial-gradient falloffs, NO filter:blur — gradients rasterise once and
-   move as cached compositor layers (transform/opacity only), so the GPU cost is
-   a handful of layer composites per frame, never a full-screen repaint. */
-.home-aurora { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.aurora-blob {
-  position: absolute; width: 62vmax; height: 62vmax; border-radius: 50%;
-  opacity: calc(.30 + var(--mic-level, 0) * .40);   /* sound-reactive light */
-  will-change: transform;
-}
-.aurora-blob--a { left: -18%; top: -22%;
-  background: radial-gradient(circle, color-mix(in oklab, var(--ac) 42%, transparent) 0%, transparent 62%);
-  animation: aurora-a 26s ease-in-out infinite alternate; }
-.aurora-blob--b { right: -22%; bottom: -28%;
-  background: radial-gradient(circle, color-mix(in oklab, var(--ac2) 34%, transparent) 0%, transparent 62%);
-  animation: aurora-b 33s ease-in-out infinite alternate; }
-.aurora-blob--c { left: 28%; bottom: -34%; width: 48vmax; height: 48vmax;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.30) 0%, transparent 62%);
-  animation: aurora-c 41s ease-in-out infinite alternate; }
-@keyframes aurora-a { from { transform: translate(0, 0) scale(1); } to { transform: translate(9%, 7%) scale(1.14); } }
-@keyframes aurora-b { from { transform: translate(0, 0) scale(1.08); } to { transform: translate(-8%, -6%) scale(1); } }
-@keyframes aurora-c { from { transform: translate(0, 0) scale(1); } to { transform: translate(-10%, -9%) scale(1.18); } }
+/* ── OLED black (minimal default) ─────────────────────────────────────────────
+   Pure #000 with ONLY the orb: no background layers at all — the cheapest
+   possible scene (black pixels are simply off on OLED) and the calmest look.
+   The orb keeps its gloss, per-state colors and mic-reactive halo. */
+.home--minimal { background: #000; }
+.home--minimal .home-hero { background: #000; }
 
-/* A soft light that follows the cursor (vars come from HudApp, rAF-throttled). */
-.aurora-cursor {
-  position: absolute; width: 460px; height: 460px; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in oklab, var(--ac) 15%, transparent) 0%, transparent 62%);
-  transform: translate(calc(var(--mx, .5) * 100vw - 230px), calc(var(--my, .5) * 100vh - 230px));
-  transition: transform 0.22s ease-out;
-  will-change: transform;
-}
-
-/* Floating dust — six specks, one shared drift, brightness follows the voice. */
-.aurora-mote {
-  position: absolute; width: 4px; height: 4px; border-radius: 50%;
-  background: color-mix(in oklab, var(--ac) 55%, white);
-  opacity: calc(.22 + var(--mic-level, 0) * .5);
-  animation: mote-drift var(--dur, 24s) linear infinite;
-  animation-delay: var(--del, 0s);
-  will-change: transform;
-}
-.aurora-mote--1 { left: 18%; --dur: 22s; --del: -4s; }
-.aurora-mote--2 { left: 34%; --dur: 31s; --del: -12s; width: 3px; height: 3px; }
-.aurora-mote--3 { left: 52%; --dur: 26s; --del: -19s; }
-.aurora-mote--4 { left: 66%; --dur: 35s; --del: -7s; width: 3px; height: 3px; }
-.aurora-mote--5 { left: 79%; --dur: 28s; --del: -16s; }
-.aurora-mote--6 { left: 90%; --dur: 24s; --del: -2s; width: 2px; height: 2px; }
-@keyframes mote-drift {
-  from { transform: translate(0, 108vh); }
-  50%  { transform: translate(2.5vw, 50vh); }
-  to   { transform: translate(-1.5vw, -6vh); }
-}
-
-/* Colour identity per state: the orb AND its backdrop shift hue together.
-   (data-status lives on the .home root; glow shadows cross-fade via their
-   0.6s box-shadow transition in home.css.) */
+/* Colour identity per state: the orb shifts hue (data-status lives on the
+   .home root; glow shadows cross-fade via their 0.6s box-shadow transition
+   in home.css). */
 .home--minimal[data-status="listening"] .home-hero { --ac: #22d3ee; --ac2: #67e8f9; }
 .home--minimal[data-status="thinking"]  .home-hero { --ac: #a78bfa; --ac2: #c4b5fd; }
 .home--minimal[data-status="speaking"]  .home-hero { --ac: #34d399; --ac2: #6ee7b7; }
 .home--minimal[data-status="working"]   .home-hero { --ac: #fbbf24; --ac2: #fcd34d; }
 
 /* Suspended (window hidden) — freeze every animation; compositing stops. */
-.home--suspended .home-aurora *,
 .home--suspended .orb *,
 .home--suspended .orb { animation-play-state: paused !important; }
 
 /* Low-power mode (karim-ui.json lowPower=true) or OS reduced motion:
-   a calm static scene — no aurora, no drift, just the orb's idle breathe. */
-.home--low-power .home-aurora { display: none; }
+   a calm static orb — no swirl, no lean, just the idle breathe. */
 .home--low-power .orb-swirl, .home--low-power .orb-blob { animation: none !important; }
 .home--low-power .orb { transform: none !important; transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  .home--minimal .home-aurora { display: none; }
-}

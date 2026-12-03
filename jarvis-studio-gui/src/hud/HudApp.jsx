@@ -174,27 +174,6 @@ export function JarvisHUD({
   const { t, lang, dir, setLang } = useI18n();
   const kui = useKarimUi();
   const edge = useEdgeReveal(kui.minimal && kui.edgeReveal);
-  // Cursor position as --mx/--my (0..1) for the minimal backdrop's light that
-  // follows the pointer. rAF-throttled; transforms only, no layout work.
-  useEffect(() => {
-    if (!kui.minimal || kui.lowPower) return undefined;
-    let raf = 0;
-    const onMove = (e) => {
-      if (raf) return;
-      const { clientX, clientY } = e;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const root = document.documentElement.style;
-        root.setProperty("--mx", (clientX / window.innerWidth).toFixed(3));
-        root.setProperty("--my", (clientY / window.innerHeight).toFixed(3));
-      });
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    return () => {
-      window.removeEventListener("pointermove", onMove);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [kui.minimal, kui.lowPower]);
   const [askFocus, setAskFocus] = useState(false);
   const c = config;
   const d = telemetry || DEFAULT_TELEMETRY;
@@ -316,17 +295,6 @@ export function JarvisHUD({
         <aside className="home-col home-col--left" aria-label="Left cards" {...dropZone("left")}>{column("left")}</aside>
 
         <section className="home-hero" aria-label="Karim">
-          {kui.minimal && (
-            /* Living backdrop: drifting aurora fields, a light that follows the
-               cursor, floating motes — all breathing with the mic level. */
-            <div className="home-aurora" aria-hidden="true">
-              <span className="aurora-blob aurora-blob--a" />
-              <span className="aurora-blob aurora-blob--b" />
-              <span className="aurora-blob aurora-blob--c" />
-              <span className="aurora-cursor" />
-              {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={`aurora-mote aurora-mote--${i + 1}`} />)}
-            </div>
-          )}
           {(kui.showClock || !kui.minimal) && <HeroClock active={visible} />}
           <Core active={visible} status={shownStatus} rgb={c.rgb} onClick={busy ? onStop : onListen}
                 label={busy ? t("orb.stop") : t("orb.talk")} />
