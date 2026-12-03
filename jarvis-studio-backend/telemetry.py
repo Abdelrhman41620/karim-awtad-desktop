@@ -365,14 +365,15 @@ def get_net_info() -> dict:
     location = ""
     lat = lon = None
     try:
-        data = json.loads(_http_get(
-            "http://ip-api.com/json/?fields=status,city,regionName,country,lat,lon"))
-        if data.get("status") == "success":
+        # ipapi.co over HTTPS (free, no key). The old ip-api.com endpoint sent his IP
+        # and rough location in cleartext; its free tier has no HTTPS at all.
+        data = json.loads(_http_get("https://ipapi.co/json/"))
+        if data.get("city") and not data.get("error"):
             city = data.get("city", "")
-            region = data.get("regionName", "")
+            region = data.get("region", "")
             location = ", ".join(p for p in (city, region) if p)
-            lat = data.get("lat")
-            lon = data.get("lon")
+            lat = data.get("latitude")
+            lon = data.get("longitude")
     except Exception:
         pass
 

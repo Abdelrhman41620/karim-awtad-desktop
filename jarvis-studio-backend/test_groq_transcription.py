@@ -55,7 +55,9 @@ class GroqTranscriptionTests(unittest.IsolatedAsyncioTestCase):
         for call in (wt.transcribe, lambda: wt.transcribe_clip(self.audio),
                      lambda: wt.transcribe_voice_note(b"synthetic-ogg")):
             with self.subTest(input=call):
-                with self.assertRaisesRegex(wt.TranscriptionError, "Groq.*Local transcription was not used"):
+                # The wording is setup-aware (proxy users have no key to check);
+                # what must always hold: a connection-first message and no local fallback.
+                with self.assertRaisesRegex(wt.TranscriptionError, "internet connection"):
                     await call()
         self.local.assert_not_called()
 

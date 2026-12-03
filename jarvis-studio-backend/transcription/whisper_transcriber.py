@@ -94,7 +94,9 @@ SOFT_SPEECH_RATIO = 0.65
 # Once speech starts, keep the gate open down to this fraction of threshold so
 # quiet syllables / trailing words aren't misread as end-of-turn.
 SPEECH_HANGOVER_RATIO = float(os.environ.get("JARVIS_SPEECH_HANGOVER", "0.45"))
-SILENCE_DURATION = float(os.environ.get("JARVIS_SILENCE_SECS", "1.1"))
+# 1.4 s: Egyptian Arabic pauses mid-sentence longer than English; at 1.1 s a
+# thoughtful pause cut the recording in half (review recommendation: 1.3-1.5 s).
+SILENCE_DURATION = float(os.environ.get("JARVIS_SILENCE_SECS", "1.4"))
 PRE_SPEECH_TIMEOUT = 5.0   # seconds to wait for speech before aborting
 MAX_RECORD_SECS = 30
 # Ambient-noise calibration: sample the room for a moment, then treat anything
@@ -313,27 +315,39 @@ async def preload() -> None:
     """Groq has no local model to preload."""
 
 
+def _stt_failure_text() -> str:
+    """What the user can actually do about a transcription failure. The installed app
+    carries its key inside (or hears through our proxy), so its owner has no Groq key
+    to check — for them a failure is the connection or a spent shared quota, and the
+    message must not send them hunting a key in Settings they never had. A keyed dev
+    setup gets the key-aware wording instead."""
+    from llm.groq_bridge import get_api_key, stt_available
+    if get_api_key():
+        return ("Karim could not transcribe the audio. Check the internet connection, "
+                "then try again in a moment.")
+    if stt_available():
+        return ("Karim could not transcribe the audio. Check the internet connection "
+                "and try again; if it keeps happening, the shared transcription quota "
+                "is spent and will free up on its own.")
+    return ("Groq Whisper needs a Groq API key. Add it in Settings → API Keys. "
+            "Local transcription is disabled.")
+
+
 async def _groq_transcribe(audio: bytes, *, prompt: str = "",
                            filename: str = "speech.wav") -> str:
     from llm.groq_bridge import get_api_key, transcribe_audio, stt_available
 
     if not get_api_key() and not stt_available():
         raise TranscriptionError(
-            "Groq Whisper needs your Groq API key. Add it in Settings → API Keys. "
+            "Groq Whisper needs a Groq API key. Add it in Settings → API Keys. "
             "Local transcription is disabled."
         )
     try:
         text = await transcribe_audio(audio, prompt=prompt, filename=filename)
     except Exception as exc:
-        raise TranscriptionError(
-            "Groq Whisper could not transcribe the audio. Check your internet connection, "
-            "Groq key and quota, then try again. Local transcription was not used."
-        ) from exc
+        raise TranscriptionError(_stt_failure_text()) from exc
     if text is None:
-        raise TranscriptionError(
-            "Groq Whisper could not transcribe the audio. Check your internet connection, "
-            "Groq key and quota, then try again. Local transcription was not used."
-        )
+        raise TranscriptionError(_stt_failure_text())
     return text.strip()
 
 
@@ -379,6 +393,11 @@ _HALLUCINATIONS = {
     "bye", "so", "the", "yeah", "yes", "no", "hmm", "uh",
     # the prompt hint echoed back verbatim — the classic noise hallucination
     "karim", "كريم", "يا كريم", "هاي كريم", "يا قائد", "hey karim",
+    # Arabic silence artifacts: subtitle-style phrases Whisper invents on noise.
+    "شكرا", "شكراً", "شكرا لكم", "شكراً لكم", "شكرا على المشاهدة",
+    "شكراً على المشاهدة", "شكرا للمشاهدة", "شكراً للمشاهدة",
+    "موسيقى", "الموسيقى", "تصفيق", "اشترك", "لا تنسى الاشتراك", "ترجمة",
+    "حسنا", "حسناً",
 }
 
 

@@ -96,7 +96,9 @@ class CommandCapture:
     # during the pause people leave after "Hey Jarvis".
     GRACE_S = 0.5
     MIN_RUN = 2            # a lone loud 80 ms chunk is a room blip, not speech
-    SILENCE_S = _env_s("JARVIS_WAKE_SILENCE_SECS", 1.0)
+    # 1.4 s: Egyptian Arabic pauses mid-sentence longer than English; at 1.0 s a
+    # thoughtful pause cut the command in half (review recommendation: 1.3-1.5 s).
+    SILENCE_S = _env_s("JARVIS_WAKE_SILENCE_SECS", 1.4)
     NO_SPEECH_S = 4.0
     MAX_S = _env_s("JARVIS_WAKE_MAX_SECS", 15.0)
 
@@ -143,6 +145,12 @@ _NOISE = {
     "", "you", "thank you", "thanks", "thank you for watching", "thanks for watching",
     "please subscribe", "bye", "bye bye", "goodbye", "so", "okay", "ok", "the",
     "i'm sorry", "silence", "music", "applause", "you're welcome", "see you next time",
+    # The same hallucinations in Arabic: subtitle-style phrases Whisper invents on
+    # fan noise and quiet rooms ("شكراً على المشاهدة" = "thanks for watching").
+    "شكرا", "شكراً", "شكرا لكم", "شكراً لكم", "شكرا على المشاهدة",
+    "شكراً على المشاهدة", "شكرا للمشاهدة", "شكراً للمشاهدة",
+    "موسيقى", "الموسيقى", "تصفيق", "اشترك", "لا تنسى الاشتراك", "ترجمة",
+    "حسنا", "حسناً",
 }
 
 
