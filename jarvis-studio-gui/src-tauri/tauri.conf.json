@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "JARVIS",
+  "productName": "Karim",
   "version": "0.3.2",
   "identifier": "com.jarvis.app",
   "build": {
@@ -41,7 +41,7 @@
       },
       {
         "label": "browser-panel",
-        "title": "JARVIS",
+        "title": "Karim - AWTAD",
         "width": 400,
         "height": 800,
         "decorations": false,
@@ -59,7 +59,7 @@
       },
       {
         "label": "control-overlay",
-        "title": "JARVIS",
+        "title": "Karim - AWTAD",
         "width": 580,
         "height": 132,
         "decorations": false,
