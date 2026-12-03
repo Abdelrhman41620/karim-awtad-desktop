@@ -71,7 +71,7 @@ jobs:
           $exe = Get-ChildItem jarvis-studio-gui/src-tauri/target/release/bundle/nsis -Filter *.exe | Select-Object -First 1
           if (-not $exe) { Write-Output "::error::No installer was produced."; exit 1 }
           $version = (Get-Content jarvis-studio-gui/package.json | ConvertFrom-Json).version
-          $name = "JARVIS-v$version-x64-setup.exe"
+          $name = "Karim-v$version-x64-setup.exe"
           Copy-Item $exe.FullName $name
           "INSTALLER=$name" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
