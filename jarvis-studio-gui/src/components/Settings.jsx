@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import GesturePanel from "../gestures/GesturePanel";
 import TaskPasskeySettings from "./TaskPasskeySettings";
 import { Icon } from "../hud/icons";
+import { useI18n } from "../i18n";
 import { Card, Row, Switch, Guide, Note, ConfirmButton, ChipList, AddField } from "./controls";
 
 /**
@@ -779,6 +780,8 @@ const FALLBACK_GROUPS = [
 ];
 
 const TTS_OPTS = [
+  { value: "gemini",     label: "Gemini voice (Puck) — natural, online",
+    desc: "Gemini text-to-speech with the Puck voice. Uses your Gemini API key (free tier available). Falls back to Piper when offline or out of quota." },
   { value: "piper",      label: "Piper — offline neural, British",
     desc: "Free, unlimited and private. The voice model (~60 MB) downloads the first time JARVIS speaks." },
   { value: "elevenlabs", label: "ElevenLabs — premium cloud",
@@ -929,6 +932,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
   taskPasskeyState, onLoadTaskPasskey, onSetTaskPasskey,
   devicePairing, devices, onCreatePairing, onListDevices, onRevokeDevice, tvState, onTv, waState, mcpState, connState,
   onOpenCustomize, initialSection, onOpenHandsFree, gestureControls, gestureRoutines }) {
+  const { t } = useI18n();
   // Re-discover models when the panel opens so the dropdown is current (e.g. a
   // local Ollama model pulled since launch, or a key just added in another client).
   // Cheap — the backend skips the network when credentials are unchanged.
@@ -1075,8 +1079,8 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
           <div className="sx-brand">Settings</div>
           <div className="sx-search-wrap">
             <Icon name="search" size={14} />
-            <input className="sx-search" type="search" value={query} placeholder="Search settings…"
-                   aria-label="Search settings"
+            <input className="sx-search" type="search" value={query} placeholder={t("settings.search")}
+                   aria-label={t("settings.searchLabel")}
                    onChange={(e) => setQuery(e.target.value)}
                    onKeyDown={(e) => { if (e.key === "Enter" && visible[0]) go(visible[0].id); }} />
           </div>
@@ -1086,12 +1090,12 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
               if (!items.length) return null;
               return (
                 <div key={g.label} className="sx-navgroup">
-                  <div className="sx-navgroup-l">{g.label}</div>
+                  <div className="sx-navgroup-l">{t(`settings.group.${g.label}`, null, g.label)}</div>
                   {items.map((s) => (
                     <button key={s.id} className={`sx-link${s.id === current.id ? " sx-link--on" : ""}`}
                             onClick={() => go(s.id)} aria-current={s.id === current.id ? "page" : undefined}>
                       <span className="sx-ico" aria-hidden><Icon name={s.icon} size={16} /></span>
-                      <span className="sx-lbl">{s.label}</span>
+                      <span className="sx-lbl">{t(`settings.${s.id}.label`, null, s.label)}</span>
                       {badge[s.id] && (
                         <span className={`sx-badge${badge[s.id][1] === "warn" ? " sx-badge--warn" : ""}`}>{badge[s.id][0]}</span>
                       )}
@@ -1100,7 +1104,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
                 </div>
               );
             })}
-            {visible.length === 0 && <div className="sx-none">No settings match “{query}”.</div>}
+            {visible.length === 0 && <div className="sx-none">{t("settings.none", { q: query })}</div>}
           </div>
           <div className="sx-kbd"><kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Esc</kbd> close</div>
         </nav>
@@ -1108,10 +1112,10 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
         <div className="sx-main">
           <div className="sx-hdr">
             <div className="sx-hdr-txt">
-              <h2>{current.label}</h2>
-              <p>{current.desc}</p>
+              <h2>{t(`settings.${current.id}.label`, null, current.label)}</h2>
+              <p>{t(`settings.${current.id}.desc`, null, current.desc)}</p>
             </div>
-            <button className="x-btn" onClick={requestClose} aria-label="Close settings"><Icon name="close" size={16} /></button>
+            <button className="x-btn" onClick={requestClose} aria-label={t("settings.close")}><Icon name="close" size={16} /></button>
           </div>
 
           <div className="sx-body" key={current.id}>
@@ -1534,4 +1538,4 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
       </div>
     </div>
   );
-}
+                       }
