@@ -5589,6 +5589,30 @@ async def _play_startup_clip(name: str) -> None:
             print(f"[Startup] couldn't play {name}: {exc}", flush=True)
 
 
+_MIC_NOTICE_TEXT = (
+    "يا قائد، تنبيه سريع: أنا سامع المايك طول الوقت عشان ألقط اسمي لما تنده عليّا، "
+    "والكلام اللي بسمعه بيتبعت يتحوّل لنص على السيرفر. لو حابب توقف ده في أي وقت، "
+    "اقفل Always-on من الإعدادات."
+)
+
+
+async def _maybe_show_mic_notice() -> None:
+    """First-run consent (review #4): wake-by-transcript means the mic is always open
+    and clear speech is uploaded for transcription - say so plainly, ONCE, in his
+    language, as a normal Karim bubble. Skipped entirely when always-on is off."""
+    try:
+        import jarvis_paths
+        if not get_always_on():
+            return
+        flag = jarvis_paths.app_data_dir() / "mic_notice_v1"
+        if flag.exists():
+            return
+        await emit("response", _MIC_NOTICE_TEXT)
+        flag.write_text("shown", encoding="utf-8")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[Startup] mic notice skipped: {exc}", flush=True)
+
+
 async def _startup_sequence(loop) -> None:
     """On launch: play the recorded English greeting at once (no internet needed),
     listen, and keep what was said. Offline → say so, wait for the connection, open
@@ -5605,6 +5629,7 @@ async def _startup_sequence(loop) -> None:
     try:
         if not wav:
             await _play_startup_clip("greeting_en.mp3")
+            await _maybe_show_mic_notice()
             await emit("status", "listening")
             audio = await loop.run_in_executor(None, wt._record_until_silence)
             if getattr(audio, "size", 0) == 0:
