@@ -96,7 +96,7 @@ class CommandCapture:
     # during the pause people leave after "Hey Jarvis".
     GRACE_S = 0.5
     MIN_RUN = 2            # a lone loud 80 ms chunk is a room blip, not speech
-    SILENCE_S = _env_s("JARVIS_WAKE_SILENCE_SECS", 1.5)
+    SILENCE_S = _env_s("JARVIS_WAKE_SILENCE_SECS", 1.0)
     NO_SPEECH_S = 4.0
     MAX_S = _env_s("JARVIS_WAKE_MAX_SECS", 15.0)
 

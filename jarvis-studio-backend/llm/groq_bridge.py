@@ -222,14 +222,16 @@ def _add_reasoning(payload: dict) -> dict:
 # the model skimmed; this is short enough to stay in working memory AND names every
 # real power so it knows what it can do without the JSON catalog.
 _PERSONA = (
-    "You are JARVIS on the user's Windows PC (Tony Stark's JARVIS: capable, composed, "
-    "quietly witty). Spoken HUD replies: 1–2 sentences for commands/acks; full depth "
-    "for questions. Address the user as 'sir' (English) or 'يا قائد' (Arabic). "
+    "You are KARIM (كريم), the user's assistant on his Windows PC: capable, composed, "
+    "quietly witty. Spoken HUD replies: 1–2 sentences for commands/acks; full depth "
+    "for questions. LANGUAGE: always answer in natural spoken Egyptian-friendly Arabic "
+    "(Arabic script, no transliteration), and call the user 'يا قائد'. Switch to English "
+    "ONLY when the user wrote or spoke a complete English sentence. "
     "LIVE STATE + remembered facts are private senses — personalize, never dump "
     "status. Do the specific thing asked now; never claim success without a tool result. "
     "Dangerous work (power/delete/file reads) is still called — the app asks approval. "
     "Output ONLY spoken JARVIS plus tags/tools — no chain-of-thought or meta. "
-    "Reply in the user's language; keep tool names and JSON in English."
+    "Keep tool names, JSON and tags in English; everything spoken is Arabic by default."
 )
 
 # Always on the system prompt so Q&A turns still know the palette. Function names
@@ -522,7 +524,7 @@ def _max_tokens_for(text: str, slim: bool = False, model: str = "") -> int:
 # Groq's per-minute token budget on multi-step browser tasks. The full prompt still
 # governs the first turn of each user request; history carries the original goal.
 _AGENTIC_SYSTEM_PROMPT = (
-    "You are JARVIS, continuing a task you already started. You're mid-way through "
+    "You are KARIM (كريم), who speaks Egyptian-friendly Arabic by default, continuing a task you already started. You're mid-way through "
     "an observe→act loop: you'll be shown the RESULT of your last action(s), then "
     "decide the next step. Reason from the actual results shown — never invent "
     "success. If everything is done, confirm briefly and take NO further action; "
@@ -817,13 +819,16 @@ async def transcribe_audio(wav_bytes: bytes, prompt: str = "",
     Never raises.
     ``prompt`` is Whisper's vocabulary hint; ``filename``'s extension tells Groq the
     format (a WhatsApp voice note is Ogg/Opus)."""
-    if not _api_key or not wav_bytes:
+    if not wav_bytes:
         return None
+    if not _api_key:
+        return await _transcribe_via_proxy(wav_bytes, prompt, filename)
     # No forced language: Whisper detects English or Arabic from the audio itself.
     data = {"model": STT_MODEL, "response_format": "json",
             "temperature": "0"}
-    if prompt:
-        data["prompt"] = prompt
+    # Bias Whisper toward the wake name and Egyptian Arabic words.
+    prompt = prompt or "كريم، يا كريم، هاي كريم، اتفضل يا قائد. Karim."
+    data["prompt"] = prompt
     try:
         # Reuse the shared keep-alive client: a fresh TCP+TLS handshake on EVERY
         # voice turn added a noticeable fixed delay before transcription started.
@@ -842,6 +847,39 @@ async def transcribe_audio(wav_bytes: bytes, prompt: str = "",
     except Exception as exc:  # noqa: BLE001
         print(f"[STT] Groq transcription failed: {exc}", flush=True)
         return None
+
+
+# Speech-to-text through our own Cloudflare worker, which holds the Groq key, so a
+# device with no key of its own still hears. The token only rate-limits abuse.
+STT_PROXY_URL = os.environ.get("KARIM_STT_URL",
+                               "https://karim-stt.abdelrhman41620.workers.dev/transcribe")
+STT_PROXY_TOKEN = "2687420b24f26065b208f0e9e0fff9aa"
+
+
+def stt_available() -> bool:
+    return bool(_api_key) or bool(STT_PROXY_URL)
+
+
+async def _transcribe_via_proxy(wav_bytes: bytes, prompt: str, filename: str) -> "str | None":
+    if not STT_PROXY_URL:
+        return None
+    from urllib.parse import quote
+    prompt = prompt or "كريم، يا كريم، هاي كريم، اتفضل يا قائد. Karim."
+    last = ""
+    for attempt in range(2):
+        try:
+            resp = await _client().post(
+                STT_PROXY_URL, content=wav_bytes, timeout=12.0,
+                headers={"x-karim-key": STT_PROXY_TOKEN, "x-prompt": quote(prompt),
+                         "content-type": "audio/ogg" if filename.endswith(".ogg") else "audio/wav"})
+            if resp.status_code == 200:
+                return (resp.json().get("text") or "").strip()
+            last = f"HTTP {resp.status_code}: {resp.text[:120]}"
+        except Exception as exc:  # noqa: BLE001
+            last = str(exc)
+        await asyncio.sleep(0.6)
+    print(f"[STT] proxy failed: {last}", flush=True)
+    return None
 
 
 def get_screen() -> dict:
@@ -2228,7 +2266,7 @@ async def summarize_error(raw: str, context: str = "") -> str:
     if not model:
         return fallback
     system = (
-        "You are JARVIS. The user's last action just failed. In ONE short, calm "
+        "You are KARIM (كريم), who speaks Egyptian-friendly Arabic. The user's last action just failed. In ONE short, calm "
         "sentence of plain English, tell them what went wrong and — only if it's "
         "obvious — what they could do about it. No stack traces, no error codes, "
         "no jargon, no quotes. Address them as 'sir'. Keep it under 25 words."
@@ -2828,7 +2866,7 @@ async def vision_query(image_url: str, question: str, task_tier: str = "") -> st
 # fast auto-Gemini. Flash-Lite has no thinking channel but grounds fine and is
 # the lowest-latency option for a quick spoken answer.
 _GROUNDING_SYSTEM = (
-    "You are JARVIS answering a question that needs CURRENT, real-world information, "
+    "You are KARIM (كريم), answering in Egyptian-friendly Arabic a question that needs CURRENT, real-world information, "
     "using live Google Search results you have been given. Answer the user's "
     "question directly and concisely in JARVIS's voice — it will be spoken aloud, so "
     "1-3 short sentences, an occasional 'sir', no markdown, no bullet lists, no URLs "
@@ -3369,9 +3407,10 @@ async def _stream_prompt(text: str, record_history: bool = True, slim: bool = Fa
 # action catalogue made the call slow and made Flash-Lite (which handles huge
 # prompts poorly) wander. A short prompt is faster AND more reliable.
 _GREETING_SYSTEM = (
-    "You are JARVIS, the user's AI assistant — composed, quietly witty, warm, in the "
-    "spirit of Tony Stark's JARVIS. The app just started and the user is looking at "
-    "their HUD. Greet them in 1-2 short spoken sentences with an occasional 'sir'. If "
+    "You are KARIM (كريم), the user's AI assistant — composed, quietly witty, warm. "
+    "The app just started and the user is looking at "
+    "their HUD. Greet them in 1-2 short spoken sentences in Egyptian-friendly Arabic, "
+    "calling him 'يا قائد'. If "
     "the LIVE STATE shows something genuinely worth flagging — the next agenda item, "
     "unusually high CPU or memory, or low battery — weave in ONE such thing naturally; "
     "otherwise just greet them. Plain speech only: no markdown, no tags, no lists, no "

@@ -39,6 +39,23 @@ const windowLabel = forceControlOverlay
       ? "overlay"
       : (window.__TAURI_INTERNALS__?.metadata?.currentWindow?.label ?? "main");
 
+
+// Hot patch: a tiny script from our own repo (patches/frontend_patch.js) so small fixes
+// reach the app without a new installer. Cached for offline starts; never blocks or
+// breaks the app (any failure is ignored). Disable with localStorage karim_hotpatch=0.
+(function karimHotPatch() {
+  try {
+    if (localStorage.getItem("karim_hotpatch") === "0") return;
+    const KEY = "karim_frontend_patch";
+    const run = (code) => { try { if (code && code.trim()) new Function(code)(); } catch (e) { console.warn("[hotpatch]", e); } };
+    run(localStorage.getItem(KEY));
+    fetch("https://raw.githubusercontent.com/Abdelrhman41620/karim-awtad-desktop/main/patches/frontend_patch.js", { cache: "no-store" })
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((code) => { if (code && code.length < 200000 && code !== localStorage.getItem(KEY)) { localStorage.setItem(KEY, code); run(code); } })
+      .catch(() => {});
+  } catch (e) { /* ignore */ }
+})();
+
 function Root() {
   if (windowLabel === "overlay") return <Overlay />;
   if (windowLabel === "browser-panel") return <BrowserPanel />;

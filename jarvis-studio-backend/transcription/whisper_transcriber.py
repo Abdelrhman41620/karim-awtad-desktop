@@ -69,7 +69,7 @@ SOFT_SPEECH_RATIO = 0.65
 # Once speech starts, keep the gate open down to this fraction of threshold so
 # quiet syllables / trailing words aren't misread as end-of-turn.
 SPEECH_HANGOVER_RATIO = float(os.environ.get("JARVIS_SPEECH_HANGOVER", "0.45"))
-SILENCE_DURATION = float(os.environ.get("JARVIS_SILENCE_SECS", "2.5"))
+SILENCE_DURATION = float(os.environ.get("JARVIS_SILENCE_SECS", "1.1"))
 PRE_SPEECH_TIMEOUT = 5.0   # seconds to wait for speech before aborting
 MAX_RECORD_SECS = 30
 # Ambient-noise calibration: sample the room for a moment, then treat anything
@@ -247,9 +247,9 @@ async def preload() -> None:
 
 async def _groq_transcribe(audio: bytes, *, prompt: str = "",
                            filename: str = "speech.wav") -> str:
-    from llm.groq_bridge import get_api_key, transcribe_audio
+    from llm.groq_bridge import get_api_key, transcribe_audio, stt_available
 
-    if not get_api_key():
+    if not get_api_key() and not stt_available():
         raise TranscriptionError(
             "Groq Whisper needs your Groq API key. Add it in Settings → API Keys. "
             "Local transcription is disabled."

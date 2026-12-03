@@ -843,7 +843,7 @@ export function ChatOverlay({ open, onClose, status, messages = [], onSend, onSt
           {messages.length === 0 && (
             <div className="chat-start">
               <div className="chat-start-hi">Standing by, sir.</div>
-              <div className="chat-start-sub">Ask me anything — type below, or say “Hey Jarvis”.</div>
+              <div className="chat-start-sub">Ask me anything — type below, or say “Hey Karim”.</div>
               <div className="chat-start-list">
                 {CHAT_STARTERS.map((s) => (
                   <button key={s} className="chat-starter" onClick={() => send(s)}>

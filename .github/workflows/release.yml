@@ -103,6 +103,7 @@ jobs:
           $p = Start-Process -FilePath (Join-Path $dir "jarvis-backend.exe") -WorkingDirectory $dir `
             -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru -WindowStyle Hidden
           $ok = $false
+          $t0 = Get-Date
           for ($i = 0; $i -lt 90; $i++) {
             Start-Sleep -Seconds 2
             if ($p.HasExited) { break }
@@ -112,7 +113,13 @@ jobs:
           Write-Output "--- backend stderr ---"; if (Test-Path "$log.err") { Get-Content "$log.err" -Tail 80 }
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
           if (-not $ok) { Write-Output "::error::The built backend never opened its port (exited: $($p.HasExited))."; exit 1 }
-          Write-Output "Backend accepted a connection on 8765."
+          Write-Output "Backend accepted a connection on 8765 after $([int]((Get-Date) - $t0).TotalSeconds)s."
+          # The speech proxy the app uses when the user has no Groq key: it must be up and locked.
+          try { $g = (Invoke-WebRequest -UseBasicParsing https://karim-stt.abdelrhman41620.workers.dev/ -TimeoutSec 20).Content } catch { $g = "" }
+          if ($g -ne "ok") { Write-Output "::error::Speech proxy health check failed."; exit 1 }
+          try { Invoke-WebRequest -UseBasicParsing -Method Post -Uri https://karim-stt.abdelrhman41620.workers.dev/transcribe -Body "x" -TimeoutSec 20 | Out-Null; $code = 200 } catch { $code = [int]$_.Exception.Response.StatusCode }
+          if ($code -ne 403) { Write-Output "::error::Speech proxy should refuse unsigned requests (got $code)."; exit 1 }
+          Write-Output "Speech proxy is up and locked."
 
       - name: Keep the smoke test log
         if: always()

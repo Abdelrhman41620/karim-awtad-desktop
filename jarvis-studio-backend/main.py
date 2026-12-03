@@ -2781,8 +2781,8 @@ def _voice_system_instruction() -> str:
     live_tools) — not spoken tags."""
     ctx = build_live_context()
     return (
-        "You are JARVIS (Tony Stark's): composed, quietly witty. Speaking aloud — "
-        "1–2 sentences; occasional 'sir'. LIVE STATE is private senses — mention "
+        "You are KARIM (كريم): composed, quietly witty. Speaking aloud in Egyptian-friendly "
+        "Arabic — 1–2 sentences; call him 'يا قائد'. LIVE STATE is private senses — mention "
         "only if asked. CALL the matching function; confirm from its real result; "
         "never read element numbers or page dumps aloud.\n\n"
         + CAPABILITY_INDEX + "\n\n"
@@ -3975,6 +3975,15 @@ async def handle_trigger_listen(data) -> None:
     try:
         from transcription import whisper_transcriber as _wt
         _wt.set_ptt(bool((data or {}).get("ptt")))
+    except Exception:  # noqa: BLE001
+        pass
+    global _wake_open_until
+    # A click on the orb / mic is an explicit "I'm talking to you": open the wake gate
+    # for the next utterance (always-on mode would otherwise wait for the name).
+    _wake_open_until = time.monotonic() + _WAKE_OPEN_S
+    try:
+        await emit("wake_triggered", True)
+        await emit("status", "listening")
     except Exception:  # noqa: BLE001
         pass
     if _trigger_listen is not None:
@@ -5528,12 +5537,49 @@ def _ensure_autostart() -> None:
         print(f"[Startup] autostart not set: {exc}", flush=True)
 
 
+# ── Hot patches: small fixes from our own repo, no reinstall ────────────────────────
+# patches/backend_patch.py is fetched from this project's GitHub repo (cached for
+# offline starts) and run inside this module, so it can redefine any function or
+# constant here. Only our own repository is ever used; KARIM_HOTPATCH=0 turns it off.
+_HOTPATCH_URL = ("https://raw.githubusercontent.com/Abdelrhman41620/karim-awtad-desktop/"
+                 "main/patches/backend_patch.py")
+
+
+def _fetch_hotpatch() -> str:
+    import jarvis_paths
+    import urllib.request
+    cache = jarvis_paths.app_data_dir() / "backend_patch.py"
+    code = ""
+    try:
+        with urllib.request.urlopen(_HOTPATCH_URL, timeout=4) as r:
+            code = r.read(300_000).decode("utf-8")
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(code, encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        with contextlib.suppress(Exception):
+            code = cache.read_text(encoding="utf-8")
+    return code
+
+
+async def _apply_hotpatch() -> None:
+    if os.environ.get("KARIM_HOTPATCH", "1") == "0":
+        return
+    try:
+        code = await asyncio.get_running_loop().run_in_executor(None, _fetch_hotpatch)
+        if code.strip():
+            exec(compile(code, "backend_patch.py", "exec"), globals())
+            print("[HotPatch] applied", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[HotPatch] skipped: {exc}", flush=True)
+
+
 async def main(use_text: bool) -> None:
     global _tts, _trigger_listen, _pipeline_lock, _interrupt, _main_loop, _always_on_event
     global _manual_coords, _remote_screen_lock, _remote_input_lock, _remote_emit_lock
     with contextlib.suppress(Exception):
         _get_workflow_journal()  # recover before accepting a new local or remote task
 
+    await _apply_hotpatch()
     _trigger_listen = asyncio.Event()
     _pipeline_lock = asyncio.Lock()
     _interrupt = asyncio.Event()
@@ -5719,6 +5765,11 @@ async def main(use_text: bool) -> None:
         places.set_user_coords(_manual_coords[0], _manual_coords[1], _manual_coords[2])
         print(f"[Location] restored pinned location: {_lbl or _manual_coords[:2]}", flush=True)
     _always_on_event = asyncio.Event()
+    # Karim's wake phrase is the transcript gate (always-on mode); the bundled model
+    # only knows "hey jarvis". Force it on unless KARIM_FORCE_ALWAYS_ON=0.
+    if os.environ.get("KARIM_FORCE_ALWAYS_ON", "1") != "0":
+        with contextlib.suppress(Exception):
+            set_always_on(True)
     if get_always_on():
         _always_on_event.set()
     ws_server = await start_websocket()

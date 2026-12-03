@@ -31,3 +31,8 @@
    middle track instead of the 0-width first one, and make it fill the screen. */
 .home--minimal .home-main { display: flex !important; align-items: stretch; justify-content: center; width: 100%; }
 .home--minimal .home-hero { grid-column: 2; flex: 1 1 auto; width: 100%; min-width: 0; max-width: none; margin: 0 auto; }
+
+/* Minimal: nothing but the orb while idle. The title/hint show when Karim is active or
+   the mouse is at an edge. Space is kept so the orb never jumps. */
+.home--minimal[data-status="idle"]:not(.show-top):not(.show-side):not(.show-ask) .hero-status { opacity: 0; pointer-events: none; }
+.home--minimal .hero-status { transition: opacity .2s ease; }
