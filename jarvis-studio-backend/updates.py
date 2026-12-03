@@ -12,8 +12,8 @@ import time
 
 import jarvis_paths
 
-RELEASES_URL = "https://github.com/AnaaySampat/jarvis-windows/releases/latest"
-_API = "https://api.github.com/repos/AnaaySampat/jarvis-windows/releases/latest"
+RELEASES_URL = "https://github.com/Abdelrhman41620/karim-awtad-desktop/releases/latest"
+_API = "https://api.github.com/repos/Abdelrhman41620/karim-awtad-desktop/releases/latest"
 _DAY_S = 24 * 3600
 
 
