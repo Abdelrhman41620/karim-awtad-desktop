@@ -144,7 +144,7 @@ def _setup_snapshot_for_replay():
 from wake_word.base import WakeWordDetector
 from transcription.whisper_transcriber import (
     transcribe, transcribe_clip, transcribe_voice_note, preload as preload_whisper,
-    set_stt as set_transcriber_stt, TranscriptionError,
+    set_stt as set_transcriber_stt, set_level_listener, TranscriptionError,
 )
 from wake_word.capture import command_after_wake, is_noise as is_noise_transcript
 from tts.tts_engine import TTSEngine
@@ -284,6 +284,26 @@ _user_busy: bool = False
 
 # Pending Approve/Deny requests, keyed by request id → Future resolved by the GUI.
 _pending_perms: "dict[str, asyncio.Future]" = {}
+
+# ── Mic loudness → HUD orb halo (amplitude-reactive pulse while listening) ─────
+_mic_loop: "asyncio.AbstractEventLoop | None" = None
+_level_last_ts = 0.0
+
+
+def _on_mic_chunk_rms(rms: float) -> None:
+    """Record-thread callback: throttle to ~11 Hz, normalise to 0..1, hand to the loop."""
+    global _level_last_ts
+    now = time.monotonic()
+    if now - _level_last_ts < 0.09:
+        return
+    _level_last_ts = now
+    loop = _mic_loop
+    if loop is None:
+        return
+    # int16 RMS: quiet room ≈ <150, normal speech 400-2500. Soft curve, small floor.
+    v = min(1.0, max(0.0, (rms - 120.0) / 2200.0) ** 0.65)
+    loop.call_soon_threadsafe(
+        lambda: _track_task(emit("level", round(v, 3)), "mic level"))
 _pending_permission_prompts: dict[str, dict] = {}
 
 
@@ -5825,7 +5845,11 @@ async def main(use_text: bool) -> None:
     # Merge dropped-in memory exports (e.g. his Gemini memory + chat history)
     # into the local stores. Fully offline — the files never leave his PC.
     _track_task(asyncio.to_thread(memory_import.check_and_import), "memory import")
-    _track_task(asyncio.to_thread(memory_import.check_and_import_chats), "chats import")       # create the user's storage folder tree
+    _track_task(asyncio.to_thread(memory_import.check_and_import_chats), "chats import")
+    # Feed the HUD orb's halo with real mic loudness while the mic is open.
+    global _mic_loop
+    _mic_loop = asyncio.get_running_loop()
+    set_level_listener(_on_mic_chunk_rms)       # create the user's storage folder tree
     # Read-only terminal whitelist + JARVIS's own storage folders (so it can
     # list/read/open the files it created without the user approving them).
     fs_access.set_allowed(get_allowed_dirs() + storage.all_dirs())

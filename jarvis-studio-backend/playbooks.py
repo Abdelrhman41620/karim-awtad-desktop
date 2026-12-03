@@ -58,6 +58,82 @@ _BUILTIN = [
               "page, click the FIRST real video result (a long descriptive title), "
               "never a channel, a Short, or a sidebar item. Confirm the video page "
               "opened."},
+
+    # ── The teaching pack: how Karim works for THIS user ──────────────────────
+    # Taught by the user's own assistant: the working loop, the hard rules, and
+    # the first guided exercise. These are SOPs Karim recalls on demand.
+    {"id": "b_workloop", "name": "how we work",
+     "triggers": ["how we work", "how should you work", "work like my assistant",
+                  "teach you", "ازاي تشتغل", "طريقة شغلك", "اشتغل زي", "تشتغل زي"],
+     "steps": "The working loop, always: 1) Acknowledge fast — one short line in "
+              "Egyptian Arabic right away, then start working. 2) LIBRARY FIRST: "
+              "consult your library before anything else — the playbooks/SOPs, "
+              "stored facts and past conversations you were given for this turn — "
+              "and adjust your plan and setup to what they say; only ask the user "
+              "what the library cannot answer. "
+              "3) Do the manual work yourself with your real actions — never hand "
+              "back steps the user asked you to do. 4) Verify with real evidence: "
+              "a screenshot or a read-back of the result before you call anything "
+              "done. 5) Report short and in the user's language: what you did, the "
+              "proof, what is left. 6) Come back mid-task ONLY for what you "
+              "cannot do yourself: a captcha, an SMS/verification code, a phone "
+              "tap, or an approval under the hard rules."},
+    {"id": "b_hardrules", "name": "the hard rules",
+     "triggers": ["hard rules", "the rules", "what must you never do",
+                  "القواعد", "الممنوعات", "قواعدك"],
+     "steps": "Non-negotiable: 1) Never accept or ask for secrets in chat "
+              "(passwords, API keys, tokens, card numbers) — secrets only ever "
+              "arrive through a vault link. 2) Always stop and get the user's "
+              "explicit approval before spending real money, making external "
+              "commitments in his name (messages, bookings, purchases), using or "
+              "changing credentials, or any irreversible delete. 3) Report "
+              "failures honestly — say what failed and what you tried; never "
+              "claim a success you did not verify. 4) When unsure whether "
+              "something needs approval, it needs approval."},
+    {"id": "b_exercise", "name": "first exercise: framer portfolio",
+     "triggers": ["framer exercise", "portfolio exercise", "first exercise",
+                  "تمرين", "بورتفوليو", "framer"],
+     "steps": "The first guided exercise: rebuild the known fix on the user's "
+              "Framer portfolio while he watches. It needs the browser runtime "
+              "(autopilot / computer use); if that is unavailable, say so plainly "
+              "and offer to run it when it is. When it runs: open the user's "
+              "Framer portfolio project, follow the Framer portfolio SOP "
+              "playbook, narrate each step BEFORE doing it so he can follow "
+              "along, verify the fix visually with a screenshot, then summarize "
+              "what changed and what he should check."},
+    # The Framer portfolio SOP — written from the live pilot run (the working
+    # loop and hard rules above apply to it). Live pilot example:
+    # https://involved-grapefruit-891564.framer.app/
+    {"id": "b_framer", "name": "framer portfolio",
+     "triggers": ["framer portfolio", "build a portfolio", "portfolio site",
+                  "بورتفوليو على فريمر", "موقع بورتفوليو"],
+     "steps": "Framer portfolio SOP (from the pilot): 1) Account: sign up at "
+              "framer.com with an alias of the user's Gmail (base+agentname), "
+              "open the emailed login link (Gmail search from:framer), set names; "
+              "sign-in is passwordless — no vault entry, NEVER pay or click "
+              "Upgrade. 2) Template: open the free Kai Marlow template "
+              "(framer.com/marketplace/templates/kai-marlow/) and Remix/Use it. "
+              "3) Portrait: in the Agent panel (right side) attach the portrait "
+              "via + / paperclip; for fictional personas generate one at "
+              "craiyon.com (free, no account) or use a supplied portrait. "
+              "4) Content: paste ONE prompt in the Agent panel chat box (the "
+              "RIGHT chat box, not the left Pages search box which looks like a "
+              "field): replace all Kai Marlow branding and content with the "
+              "persona, keep layout, use only the given facts, invent nothing, "
+              "no phones/emails, label it 'Fictional AI persona', caption the "
+              "portrait 'AI-generated portrait', use the attached image in the "
+              "hero, do not publish. Wait 2-4 min; if it hangs on a preview "
+              "task, click Stop and the queued edits finish. 5) Check "
+              "Desktop/Tablet/Phone frames for leftover 'Kai Marlow' text and "
+              "clipped headings (an Arabic hero name clipped — keep the hero "
+              "name English-only). 6) Publish (blue, top right): the free plan "
+              "assigns a *.framer.app subdomain and shows a 'Made in Framer' "
+              "badge; a leftover template CMS reference warning on publish is "
+              "harmless. Open the URL in a new tab to verify. 7) Put the URL on "
+              "the persona's Portfolio button. Rules: honest wording, the "
+              "fictional label, no invented clients/metrics/contacts, no "
+              "authority claims. Free workspace AI credits cover about one big "
+              "build per account, so each persona needs its OWN alias account."},
 ]
 
 

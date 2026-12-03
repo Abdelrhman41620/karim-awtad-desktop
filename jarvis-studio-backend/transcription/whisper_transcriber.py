@@ -45,6 +45,16 @@ def request_finish() -> None:
     _finish_listen.set()
 
 
+_level_listener = None          # callable(float rms) — mic loudness feed for the HUD orb
+
+
+def set_level_listener(fn) -> None:
+    """Attach a mic-loudness feed: called from the record thread with the raw
+    int16 RMS of every captured frame while the mic is open. None detaches."""
+    global _level_listener
+    _level_listener = fn
+
+
 def set_ptt(on: bool) -> None:
     """Enable/disable push-to-talk recording for the next turn."""
     global _ptt_session
@@ -219,6 +229,13 @@ def _record_until_silence() -> np.ndarray:
             rms = _rms(chunk)
             max_rms = max(max_rms, rms)
             rms_log.append(rms)
+
+            cb = _level_listener          # orb halo pulse: report every frame,
+            if cb is not None:            # the listener throttles + normalises
+                try:
+                    cb(rms)
+                except Exception:  # noqa: BLE001 — a HUD hiccup never stops recording
+                    pass
 
             if i < calib_chunks:
                 calib_rms.append(rms)

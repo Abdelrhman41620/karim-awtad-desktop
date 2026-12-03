@@ -260,8 +260,18 @@ CAPABILITY_INDEX = (
     "Prefer autopilot goals over driving the page yourself."
 )
 
+# The user's standing design rule: Karim consults his library (playbooks/SOPs,
+# stored facts, past conversations) BEFORE every task, adjusts his plan and setup
+# to what he finds there, executes, then writes back what he learned. Kept short:
+# the prompt-diet test budgets every byte of these cores.
+_LIBRARY_RULE = (
+    "LIBRARY FIRST: follow injected playbooks and memories; write lessons back "
+    "(recipe → playbook, fact → remember)."
+)
+_LIBRARY_RULE_TOOLS = "Library first."
+
 SYSTEM_CORE = (
-    _PERSONA + "\n\n"
+    _PERSONA + "\n\n" + _LIBRARY_RULE + "\n\n"
     "DO something on the machine → emit [ACTION]{json}[/ACTION] (JSON shapes follow "
     "when the turn is action-shaped). Chat/teach/advise → plain text. "
     "Rich output → [CHART]/[TABLE]/[SCHEDULE]/[FLOWCHART]. "
@@ -271,7 +281,7 @@ SYSTEM_CORE = (
 
 # Native function-calling path: schemas carry parameters; this map carries WHEN.
 SYSTEM_CORE_TOOLS = (
-    _PERSONA + "\n\n"
+    _PERSONA + "\n\n" + _LIBRARY_RULE_TOOLS + "\n\n"
     "DONE on the machine → CALL the matching function; do not narrate it; wait for "
     "the result. Several asks → several calls, in order. Chat/teach/advise → text only.\n\n"
     + CAPABILITY_INDEX
