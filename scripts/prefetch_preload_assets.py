@@ -5,6 +5,7 @@ Python, BEFORE staging the frozen backend. It downloads, once, on the dev box:
 
   • Chromium               → preload-assets/ms-playwright/   (~170MB)
   • Piper en_GB-alan voice → preload-assets/piper/           (~60MB)
+  • Piper ar_JO-kareem voice → preload-assets/piper/         (~25MB, offline Arabic)
 
 so the shipped installer carries them and a fresh install needs no
 first-run download. The backend reads exactly these locations at runtime (see
@@ -28,7 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-_PIPER_VOICE = "en_GB-alan-medium"
+# Both must match tts/tts_engine.py: _PIPER_VOICE and _PIPER_VOICE_AR.
+_PIPER_VOICES = ("en_GB-alan-medium", "ar_JO-kareem-low")
 
 
 def _ok(msg: str) -> None:
@@ -65,18 +67,19 @@ def _fetch_chromium(target: Path) -> None:
 
 
 def _fetch_piper(target: Path) -> None:
-    """Download the default Piper voice into target/piper."""
+    """Download the Piper voices (English + offline Arabic) into target/piper."""
     dest = target / "piper"
-    model = dest / f"{_PIPER_VOICE}.onnx"
-    if model.is_file():
-        _ok(f"Piper voice already staged at {dest}")
-        return
     dest.mkdir(parents=True, exist_ok=True)
     from piper.download_voices import download_voice
-    download_voice(_PIPER_VOICE, dest)
-    if not model.is_file():
-        raise RuntimeError(f"{model.name} missing under {dest} after download")
-    _ok(f"Piper voice staged at {dest}")
+    for voice in _PIPER_VOICES:
+        model = dest / f"{voice}.onnx"
+        if model.is_file():
+            _ok(f"Piper voice {voice} already staged")
+            continue
+        download_voice(voice, dest)
+        if not model.is_file():
+            raise RuntimeError(f"{model.name} missing under {dest} after download")
+        _ok(f"Piper voice {voice} staged")
 
 
 _FETCHERS = {

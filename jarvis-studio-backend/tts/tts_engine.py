@@ -25,6 +25,10 @@ _ONLINE_BACKENDS = {"edge-tts", "elevenlabs", "chirp", "gemini"}
 # Voice defaults — chosen for a refined British "JARVIS" timbre.
 _EDGE_VOICE = "en-GB-RyanNeural"             # Azure neural British male (free)
 _PIPER_VOICE = "en_GB-alan-medium"           # offline neural British male
+# Offline Arabic neural voice (his choice, Dec 4): Jordanian kareem, LOW quality —
+# ~25 MB instead of ~100 MB for medium, a real difference on his metered connection
+# and weak PC. Online Arabic stays edge-tts Shakir; kareem is the offline voice.
+_PIPER_VOICE_AR = "ar_JO-kareem-low"
 _ELEVEN_VOICE = "JBFqnCBsd6RMkjVDRZzb"       # ElevenLabs "George" — mature British male
 _ELEVEN_MODEL = "eleven_flash_v2_5"          # lowest-latency streaming model
 _CHIRP_VOICE = "en-GB-Chirp3-HD-Charon"      # Google Cloud TTS Chirp 3 HD British male
@@ -338,9 +342,14 @@ class TTSEngine:
             if not await loop.run_in_executor(None, _has_internet):
                 print(f"[TTS] offline — {backend} unavailable, using Piper.", flush=True)
                 if arabic:
-                    print("[TTS] Arabic needs an online voice; skipping speech.", flush=True)
-                    return
-                backend = "piper"
+                    if piper_voice_present(_PIPER_VOICE_AR):
+                        print("[TTS] offline Arabic: kareem (Jordanian Piper voice).", flush=True)
+                        backend = "piper"
+                    else:
+                        print("[TTS] Arabic needs an online voice; skipping speech.", flush=True)
+                        return
+                else:
+                    backend = "piper"
         # Tripped circuit breaker: don't even try ElevenLabs again this session —
         # go straight to the offline neural voice (which the fallback chain below
         # would land on anyway, just without the wasted 401 round-trip per line).
@@ -377,6 +386,13 @@ class TTSEngine:
                         return
                     except Exception as exc2:  # noqa: BLE001
                         print(f"[TTS] edge-tts Arabic fallback failed ({exc2}).", flush=True)
+                # Every cloud path spent: the offline Jordanian voice beats silence.
+                if piper_voice_present(_PIPER_VOICE_AR):
+                    try:
+                        await self._speak_piper(clean)
+                        return
+                    except Exception as exc3:  # noqa: BLE001
+                        print(f"[TTS] kareem Arabic fallback failed ({exc3}).", flush=True)
                 return
             # Cloud/edge failure → try the offline neural voice before the robot.
             if backend != "piper":
@@ -530,19 +546,20 @@ class TTSEngine:
         await self._play_file(path)
 
     # ── Piper (offline neural) ────────────────────────────────────────────────
-    def _ensure_piper(self):
+    def _ensure_piper(self, name: "str | None" = None):
         """Load (downloading on first use) the Piper voice. Blocking — call in an
         executor. Cached across calls; the lock makes a preload()/first-speak race
-        load the model exactly once."""
-        if self._piper_voice is not None:
+        load the model exactly once. One voice in memory at a time (weak PC):
+        passing a different `name` (the Arabic voice) reloads."""
+        name = name or self._piper_name
+        if self._piper_voice is not None and getattr(self, "_loaded_piper_name", None) == name:
             return self._piper_voice
         with self._piper_lock:
-            if self._piper_voice is not None:    # another thread won the race
-                return self._piper_voice
+            if self._piper_voice is not None and getattr(self, "_loaded_piper_name", None) == name:
+                return self._piper_voice    # another thread won the race
             import storage
             from piper import PiperVoice
             from piper.download_voices import download_voice
-            name = self._piper_name
             vdir = storage.get_root() / "tts" / "piper"
             vdir.mkdir(parents=True, exist_ok=True)
             model = vdir / f"{name}.onnx"
@@ -588,7 +605,11 @@ class TTSEngine:
         loop = asyncio.get_running_loop()
 
         def _synth() -> str:
-            voice = self._ensure_piper()
+            # Arabic text takes the Jordanian voice when it is on disk; an English
+            # voice would spell Arabic out letter by letter.
+            voice = self._ensure_piper(
+                _PIPER_VOICE_AR if is_arabic(text) and piper_voice_present(_PIPER_VOICE_AR)
+                else None)
             fd, path = tempfile.mkstemp(suffix=".wav")
             os.close(fd)
             with wave.open(path, "wb") as w:
