@@ -5541,7 +5541,8 @@ def _startup_clip(name: str) -> "str | None":
 
 
 async def _play_startup_clip(name: str) -> None:
-    path = _startup_clip(name)
+    # His choice (Dec 4): the Arabic clip first, the English one as fallback.
+    path = _startup_clip(name.replace("_en.", "_ar.")) or _startup_clip(name)
     if path and _tts is not None and not skills.is_muted():
         await emit("status", "speaking")
         try:

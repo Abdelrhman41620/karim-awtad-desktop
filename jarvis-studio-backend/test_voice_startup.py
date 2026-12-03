@@ -39,5 +39,36 @@ class VoiceStartupTests(unittest.TestCase):
         self.assertEqual(scheduled, ["tts preload"])
 
 
+class StartupClipLanguageTests(unittest.IsolatedAsyncioTestCase):
+    """His Dec 4 choice: the Arabic startup clips play first, English as fallback."""
+
+    async def _chosen_clip(self, available):
+        asked = []
+
+        def fake_startup_clip(name):
+            asked.append(name)
+            return available.get(name)
+
+        with mock.patch.object(main, "_startup_clip", side_effect=fake_startup_clip), \
+             mock.patch.object(main, "_tts", None):   # path resolution happens before playback
+            await main._play_startup_clip("greeting_en.mp3")
+        return asked
+
+    async def test_arabic_clip_is_tried_first(self):
+        asked = await self._chosen_clip({"greeting_ar.mp3": "/x/greeting_ar.mp3"})
+        self.assertEqual(asked, ["greeting_ar.mp3"])
+
+    async def test_english_clip_is_the_fallback(self):
+        asked = await self._chosen_clip({"greeting_en.mp3": "/x/greeting_en.mp3"})
+        self.assertEqual(asked, ["greeting_ar.mp3", "greeting_en.mp3"])
+
+    async def test_both_arabic_clips_are_committed_and_nonempty(self):
+        from pathlib import Path
+        clips = Path(__file__).resolve().parent / "startup-audio"
+        for name in ("greeting_ar.mp3", "connecting_ar.mp3"):
+            with self.subTest(name=name):
+                self.assertGreater((clips / name).stat().st_size, 10_000)
+
+
 if __name__ == "__main__":
     unittest.main()
