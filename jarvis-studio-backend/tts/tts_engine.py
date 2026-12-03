@@ -20,7 +20,7 @@ _TAG_RE = re.compile(
 import jarvis_paths
 
 # Backends that need a network connection (Piper + pyttsx3 are fully offline).
-_ONLINE_BACKENDS = {"edge-tts", "elevenlabs", "chirp"}
+_ONLINE_BACKENDS = {"edge-tts", "elevenlabs", "chirp", "gemini"}
 
 # Voice defaults — chosen for a refined British "JARVIS" timbre.
 _EDGE_VOICE = "en-GB-RyanNeural"             # Azure neural British male (free)
@@ -28,6 +28,10 @@ _PIPER_VOICE = "en_GB-alan-medium"           # offline neural British male
 _ELEVEN_VOICE = "JBFqnCBsd6RMkjVDRZzb"       # ElevenLabs "George" — mature British male
 _ELEVEN_MODEL = "eleven_flash_v2_5"          # lowest-latency streaming model
 _CHIRP_VOICE = "en-GB-Chirp3-HD-Charon"      # Google Cloud TTS Chirp 3 HD British male
+_GEMINI_VOICE = "Puck"                       # Gemini TTS prebuilt voice (upbeat)
+_GEMINI_MODEL = "gemini-3.8-flash-lite-tts"  # low-latency Gemini TTS; "gemini-3.8-flash-tts" is richer
+_GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
+_GEMINI_BACKOFF_S = 120.0                    # after a quota/auth error, skip Gemini this long
 
 
 def _bundled_piper_dir():
@@ -130,6 +134,54 @@ async def aclose_tts_http() -> None:
     _http_client = None
 
 
+def _gemini_key() -> str:
+    try:
+        import app_secrets
+        return (app_secrets.get("gemini_api_key") or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _find_audio_b64(node) -> "str | None":
+    """First base64 audio payload in a Gemini response (steps[].content[].data)."""
+    if isinstance(node, dict):
+        data = node.get("data")
+        if isinstance(data, str) and len(data) > 64:
+            return data
+        for value in node.values():
+            found = _find_audio_b64(value)
+            if found:
+                return found
+    elif isinstance(node, list):
+        for value in node:
+            found = _find_audio_b64(value)
+            if found:
+                return found
+    return None
+
+
+def _gemini_audio_bytes(payload: dict) -> bytes:
+    """Decode a Gemini TTS reply to playable WAV bytes. The reply is a RIFF WAV
+    already; if it is headerless 24 kHz mono 16-bit PCM, wrap it."""
+    import base64
+    import io
+    import wave
+
+    b64 = _find_audio_b64(payload)
+    if not b64:
+        return b""
+    raw = base64.b64decode(b64)
+    if raw[:4] == b"RIFF":
+        return raw
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(24000)
+        wav.writeframes(raw)
+    return buf.getvalue()
+
+
 def _load_cfg() -> dict:
     return jarvis_paths.read_config()
 
@@ -138,6 +190,7 @@ class TTSEngine:
     """Text-to-speech with pluggable backends.
 
     Backends (set via the 'tts' preference in config.json, switchable at runtime):
+        gemini      — Gemini TTS, voice Puck (natural; needs a Gemini API key + net)
         elevenlabs  — premium cloud voice (best quality; needs an API key + net)
         chirp       — Google Cloud TTS Chirp 3 HD (premium British; on GCP credits via ADC)
         piper       — offline neural voice (free, unlimited, private) ← daily driver
@@ -160,11 +213,14 @@ class TTSEngine:
         # so later sentences skip it entirely instead of re-hitting a doomed 401
         # (with its network round-trip + a log line) on EVERY sentence.
         self._eleven_blocked = False
+        self._gemini_blocked_until = 0.0
         # Voice/model overrides (optional, from config.json).
         self._piper_name = cfg.get("piper_voice") or _PIPER_VOICE
         self._eleven_voice = cfg.get("elevenlabs_voice") or _ELEVEN_VOICE
         self._eleven_model = cfg.get("elevenlabs_model") or _ELEVEN_MODEL
         self._chirp_voice = cfg.get("chirp_voice") or _CHIRP_VOICE
+        self._gemini_voice = cfg.get("gemini_voice") or _GEMINI_VOICE
+        self._gemini_model = cfg.get("gemini_tts_model") or _GEMINI_MODEL
         self._piper_voice = None        # lazily-loaded PiperVoice (cached)
         # Guards the one-time Piper model load so a preload() racing the first
         # speak() (e.g. the startup greeting) can't load the ONNX model twice.
@@ -199,9 +255,11 @@ class TTSEngine:
         self._piper_name = cfg.get("piper_voice") or _PIPER_VOICE
         self._eleven_voice = cfg.get("elevenlabs_voice") or _ELEVEN_VOICE
         self._chirp_voice = cfg.get("chirp_voice") or _CHIRP_VOICE
+        self._gemini_voice = cfg.get("gemini_voice") or _GEMINI_VOICE
+        self._gemini_model = cfg.get("gemini_tts_model") or _GEMINI_MODEL
         if self._piper_name != getattr(self, "_loaded_piper_name", None):
             self._piper_voice = None     # force reload if the voice changed
-        if self._backend in ("edge-tts", "elevenlabs", "piper", "chirp"):
+        if self._backend in ("edge-tts", "elevenlabs", "piper", "chirp", "gemini"):
             self._init_mixer()
         print(f"[TTS] Backend switched to: {pref}", flush=True)
 
@@ -242,6 +300,10 @@ class TTSEngine:
         # would land on anyway, just without the wasted 401 round-trip per line).
         if backend == "elevenlabs" and self._eleven_blocked:
             backend = "piper"
+        # Same for Gemini after a quota/auth error, or when no Gemini key is saved yet.
+        if backend == "gemini" and (time.monotonic() < self._gemini_blocked_until
+                                    or not _gemini_key()):
+            backend = "piper"
 
         try:
             if backend == "elevenlabs":
@@ -249,6 +311,9 @@ class TTSEngine:
                 return
             if backend == "chirp":
                 await self._speak_chirp(clean)
+                return
+            if backend == "gemini":
+                await self._speak_gemini(clean)
                 return
             if backend == "piper":
                 await self._speak_piper(clean)
@@ -370,6 +435,37 @@ class TTSEngine:
         if self._stopped or not audio:
             return
         fd, path = tempfile.mkstemp(suffix=".mp3")
+        os.close(fd)
+        with open(path, "wb") as f:
+            f.write(audio)
+        await self._play_file(path)
+
+    # ── Gemini TTS (natural cloud voice) ──────────────────────────────────────
+    async def _speak_gemini(self, text: str) -> None:
+        key = _gemini_key()
+        if not key:
+            raise RuntimeError("no Gemini API key configured")
+        body = {
+            "model": self._gemini_model,
+            "input": [{"type": "user_input", "content": [{"type": "text", "text": text}]}],
+            "response_format": {"type": "audio"},
+            "generation_config": {"speech_config": [{"voice": self._gemini_voice}]},
+        }
+        resp = await _http().post(
+            _GEMINI_URL, json=body,
+            headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+        if resp.status_code != 200:
+            if resp.status_code in (400, 401, 403, 429):
+                # Bad key, no access or quota spent: stop retrying for a while so each
+                # sentence doesn't pay a doomed round-trip before Piper speaks.
+                self._gemini_blocked_until = time.monotonic() + _GEMINI_BACKOFF_S
+            raise RuntimeError(f"Gemini TTS HTTP {resp.status_code}: {resp.text[:200]}")
+        audio = _gemini_audio_bytes(resp.json())
+        if not audio:
+            raise RuntimeError("Gemini TTS returned no audio")
+        if self._stopped:
+            return
+        fd, path = tempfile.mkstemp(suffix=".wav")
         os.close(fd)
         with open(path, "wb") as f:
             f.write(audio)
