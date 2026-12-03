@@ -56,6 +56,16 @@ export const en = {
   "settings.group.Experience": "Experience",
   "settings.group.Connections": "Connections",
   "settings.group.System": "System",
+  "local.offer": "Install the local model? Karim then works offline on {model} (about 2 GB).",
+  "local.install": "Install",
+  "local.later": "Not now",
+  "local.downloading": "Downloading Ollama… {percent}%",
+  "local.pulling": "Downloading {model}… {percent}%",
+  "local.installing": "Installing Ollama…",
+  "local.starting": "Starting the local model…",
+  "local.error": "The local model didn't install: {error}",
+  "local.retry": "Try again",
+  "local.done": "{model} is ready. Karim works offline now.",
 };
 
 export const ar = {
@@ -137,6 +147,16 @@ export const ar = {
   "settings.mcp.desc": "أدوات إضافية من سيرفرات Model Context Protocol.",
   "settings.system.label": "النظام",
   "settings.system.desc": "الموارد والمكوّنات اللي جاية مع كريم.",
+  "local.offer": "أثبّت الموديل المحلي؟ كريم هيشتغل من غير إنترنت على {model} (حوالي ٢ جيجا).",
+  "local.install": "ثبّت",
+  "local.later": "مش دلوقتي",
+  "local.downloading": "بينزّل Ollama… {percent}%",
+  "local.pulling": "بينزّل {model}… {percent}%",
+  "local.installing": "بيثبّت Ollama…",
+  "local.starting": "بيشغّل الموديل المحلي…",
+  "local.error": "التثبيت ما كملش: {error}",
+  "local.retry": "جرّب تاني",
+  "local.done": "{model} جاهز. كريم بيشتغل من غير إنترنت دلوقتي.",
 };
 
 export const LOCALES = { en, ar };

@@ -50,6 +50,7 @@ hiddenimports = [
     "storage",
     "camera_ocr",
     "provisioning",     # first-run asset download — root module, easily missed by the scan
+    "local_model",      # the local-model offer — same: a root module the scan misses
     "telemetry",
     "weather",
     "places",

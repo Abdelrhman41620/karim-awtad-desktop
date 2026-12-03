@@ -1,0 +1,74 @@
+/* The local-model offer bar — one line under the ask bar, in the app's own cyan. */
+
+.local-model {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 640px;
+  margin: 10px auto 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--ac, #00e5ff) 45%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ac, #00e5ff) 8%, rgba(6, 12, 18, 0.72));
+  color: #dff6ff;
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--ac, #00e5ff) 18%, transparent);
+}
+
+.local-model-text { flex: 1 1 260px; }
+
+.local-model-go,
+.local-model-x {
+  flex: 0 0 auto;
+  border: 1px solid color-mix(in srgb, var(--ac, #00e5ff) 55%, transparent);
+  background: color-mix(in srgb, var(--ac, #00e5ff) 16%, transparent);
+  color: #eafcff;
+  border-radius: 9px;
+  padding: 5px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.local-model-go:hover,
+.local-model-x:hover { background: color-mix(in srgb, var(--ac, #00e5ff) 30%, transparent); }
+
+.local-model-x { border-color: transparent; background: transparent; opacity: 0.75; }
+.local-model-x:hover { opacity: 1; }
+
+.local-model--busy { border-style: dashed; }
+
+.local-model-spinner {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  border: 2px solid color-mix(in srgb, var(--ac, #00e5ff) 30%, transparent);
+  border-top-color: var(--ac, #00e5ff);
+  border-radius: 50%;
+  animation: local-model-spin 0.9s linear infinite;
+}
+
+@keyframes local-model-spin { to { transform: rotate(360deg); } }
+
+.local-model-bar {
+  flex: 1 1 100%;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ac, #00e5ff) 18%, transparent);
+}
+
+.local-model-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ac, #00e5ff);
+  transition: width 0.3s ease;
+}
+
+.local-model--error {
+  border-color: color-mix(in srgb, #ff4d57 60%, transparent);
+  background: rgba(60, 10, 16, 0.6);
+}
+
+.local-model--ready { border-style: solid; }

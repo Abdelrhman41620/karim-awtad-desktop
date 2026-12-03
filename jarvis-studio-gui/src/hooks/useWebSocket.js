@@ -82,6 +82,14 @@ export function reduceSetupProgress(prev, data) {
   return s;
 }
 
+// The local-model offer's state: each event adds to the last one, except a fresh
+// "start", which resets the progress it carries.
+export function reduceLocalModel(prev, data) {
+  if (!data || typeof data !== "object") return prev;
+  if (data.stage === "start") return { ...data, percent: 0 };
+  return { ...(prev || {}), ...data };
+}
+
 export function useWebSocket(view = "main") {
   const [status, setStatus]         = useState("idle");
   const [messages, setMessages]     = useState([]);
@@ -108,6 +116,7 @@ export function useWebSocket(view = "main") {
   const [activeApp, setActiveApp] = useState(null);      // foreground app {app,title,on_jarvis} for the floating pill
   const [overlay, setOverlayState] = useState({ enabled: true, mode: "except", apps: [] }); // floating-pill config
   const [setupProgress, setSetupProgress] = useState(null); // first-run asset download {total, order, items, complete}
+  const [localModel, setLocalModel] = useState(null);      // the local-model offer: {stage, ready, percent…}
   const [agentTasks, setAgentTasks] = useState([]); // autopilot activity feed: steps + screenshots per task
   const [conversations, setConversations] = useState([]); // saved-chat "Recents" metadata [{id,title,ts,count}]
   const [memory, setMemory] = useState(null);             // Memory view snapshot {facts, playbooks, learned, conversations, current, location}
@@ -248,6 +257,10 @@ export function useWebSocket(view = "main") {
             break;
           case "ocr_result":
             setOcrResult({ ...msg.data, id: Date.now() + Math.random() });
+            break;
+          case "local_model":
+            // The one-line offer to install the local model, and its install progress.
+            setLocalModel(prev => reduceLocalModel(prev, msg.data));
             break;
           case "action":
             // Append action results to the most recent Jarvis message (post-approval).
@@ -739,7 +752,7 @@ export function useWebSocket(view = "main") {
     telemetry, netInfo, weather, schedule, uiCommand, permissionRequest, clarifyRequest, muted,
     commands, recordings, browserState, controlState, screen, alwaysOn, conversationMode,
     activeApp, overlay, agentTasks, conversations, setupProgress,
-    devicePairing, devices, tvState, waState, mcpState, connState,
+    devicePairing, devices, tvState, waState, mcpState, connState, localModel,
     createPairing, listDevices, revokeDevice, taskPasskeyState, loadTaskPasskey, setTaskPasskey,
     dismissWarning, clearAgentTasks, sendConfig, refreshModels, rerankModels, repairSetup, sendMessage, sendCommand, triggerListen, stopSpeech,
     stopControl, pauseControl, sendCorrection, finishListen, pttStart,

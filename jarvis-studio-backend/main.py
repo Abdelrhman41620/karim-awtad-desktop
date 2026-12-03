@@ -3837,6 +3837,21 @@ async def handle_app_version(data) -> None:
     _track_task(_check(), "update check")
 
 
+async def handle_local_model(data) -> None:
+    """The HUD's one-line local-model offer. "status" is a fast read; "install"
+    runs only because the user answered yes to that offer in the HUD — nothing
+    downloads on its own, and the model can never start this by itself."""
+    import local_model
+    command = "status"
+    if isinstance(data, dict):
+        command = str(data.get("command") or "status").lower().strip()
+    if command == "install":
+        _track_task(local_model.install(emit), "local model install")
+        return
+    st = await asyncio.get_running_loop().run_in_executor(None, local_model.status)
+    await emit("local_model", {"stage": "status", **st})
+
+
 async def handle_run_action(data) -> None:
     """Direct, deterministic action execution from GUI buttons (Skills/Power),
     bypassing the LLM so there's no guessed durations or misphrasing. Still routes
@@ -5355,6 +5370,7 @@ async def main(use_text: bool) -> None:
     register_handler("agent_correction", handle_agent_correction)
     register_handler("set_mute", handle_set_mute)
     register_handler("run_action", handle_run_action)
+    register_handler("local_model", handle_local_model)
     register_handler("gesture_action", handle_gesture_action)
     register_handler("app_version", handle_app_version)
     register_handler("routine_save", handle_routine_save)
@@ -5547,6 +5563,15 @@ async def main(use_text: bool) -> None:
         print(f"[Setup] asset provisioning error: {exc}", flush=True)
     finally:
         _setup_in_progress = False
+
+    # ── The local model offer ───────────────────────────────────────────────────
+    # Karim runs offline on a small local model. When it isn't installed yet the HUD
+    # asks once, in one line; nothing downloads until the user answers yes there.
+    try:
+        import local_model
+        _track_task(local_model.offer(emit), "local model offer")
+    except Exception as exc:  # noqa: BLE001 — the offer must never block startup
+        print(f"[Local model] offer error: {exc}", flush=True)
 
     # Cloud transcription never downloads or warms local Whisper. Offline speech
     # synthesis and wake-word detection remain independent of transcription.

@@ -82,7 +82,7 @@ export default function App() {
     telemetry, netInfo, weather, schedule, uiCommand, permissionRequest, clarifyRequest, muted,
     commands, recordings, browserState, controlState, screen, alwaysOn, conversationMode,
     overlay, activeApp, agentTasks, conversations, setupProgress,
-    devicePairing, devices, tvState, waState, mcpState, connState,
+    devicePairing, devices, tvState, waState, mcpState, connState, localModel,
     createPairing, listDevices, revokeDevice, taskPasskeyState, loadTaskPasskey, setTaskPasskey,
     dismissWarning, clearAgentTasks, sendConfig, refreshModels, rerankModels, repairSetup, sendMessage,
     resetConversation, newConversation, openConversation, deleteConversation, listConversations, clearConversations,
@@ -578,6 +578,8 @@ export default function App() {
           taskTier={sysInfo.task_tier || "auto"}
           onTaskTier={(t) => sendConfig({ task_tier: t === "auto" ? "" : t })}
           runAction={runAction}
+          localModel={localModel}
+          onLocalModel={(command) => wsSend({ type: "local_model", data: { command } })}
           onSaveDirs={saveDirs}
           conversations={conversations}
           onNewChat={newConversation}

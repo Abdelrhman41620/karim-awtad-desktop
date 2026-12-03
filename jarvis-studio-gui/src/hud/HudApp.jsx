@@ -23,6 +23,7 @@ import {
 import { SkillsOverlay, CapabilitiesOverlay, PowerOverlay, ChatOverlay, MemoryOverlay,
   AgentRow } from "./HudPanels";
 import { agentPick } from "./agents";
+import LocalModelOffer from "./LocalModelOffer";
 import { SOURCE_LABEL } from "../utils/taskSource";
 import { useWindowVisibility } from "../hooks/useWindowVisibility";
 import { useI18n } from "../i18n";
@@ -138,6 +139,8 @@ export function JarvisHUD({
   taskTier = "auto",            // the saved model level (chat picker ↔ Settings)
   onTaskTier,
   runAction,
+  localModel,                  // the local-model offer (backend `local_model` events)
+  onLocalModel,                // (command) => ask the backend to check/install it
   onSaveDirs,
   // conversation history ("Recents")
   conversations = [],
@@ -291,6 +294,8 @@ export function JarvisHUD({
           <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} status={status}
                   placeholder={agentMode && activeAgent !== "auto"
                     ? t("ask.agent", { name: agentPick(activeAgent).name }) : t("ask.placeholder")} />
+
+          <LocalModelOffer state={localModel} onCommand={onLocalModel} />
 
           {messages.length === 0 && (
             <div className="hero-starters">
