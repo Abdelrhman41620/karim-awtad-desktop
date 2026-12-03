@@ -894,7 +894,9 @@ async def _transcribe_via_proxy(wav_bytes: bytes, prompt: str, filename: str) ->
     for attempt in range(2):
         try:
             resp = await _client().post(
-                STT_PROXY_URL, content=wav_bytes, timeout=12.0,
+                # 25 s: 12 s was tight for a 30 s clip on a loaded worker (review 15c) -
+                # a slow-but-alive transcription read as a dead mic.
+                STT_PROXY_URL, content=wav_bytes, timeout=25.0,
                 headers={"x-karim-key": STT_PROXY_TOKEN, "x-prompt": quote(prompt),
                          "content-type": _audio_mime(filename)})
             if resp.status_code == 200:
