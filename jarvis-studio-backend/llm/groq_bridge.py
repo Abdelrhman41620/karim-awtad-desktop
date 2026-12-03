@@ -435,12 +435,13 @@ def _is_trivial_turn(text: str) -> bool:
 
 # Plain conversation ("are you listening", "how are you", "شكرا يا كريم") needs no tools,
 # no 4k-token catalogue and no big model: it gets a tiny prompt and the fast tier.
+# Same chat-first boundaries: النت must not match النتيجة, رام must not match رامي.
 _CHAT_TOOLISH_RE = re.compile(
-    r"(افتح|اغلق|اقفل|شغل|وقف|ابعت|ارسل|دور|ابحث|ذكرني|فكرني|صوت|الطقس|الاخبار|الأخبار|"
+    r"(?<!\w)(افتح|اغلق|اقفل|شغل|وقف|ابعت|ارسل|دور|ابحث|ذكرني|فكرني|صوت|الطقس|الاخبار|الأخبار|"
     r"سكرين|صورة|ملف|رسالة|واتس|ايميل|اعمل|سوي|اكتب|احذف|امسح|غير|بدل|"
     r"الساعة|الساعه|الوقت|التاريخ|النهاردة|النهارده|بطارية|بطاريتي|البطارية|اسمي|مين انا|فاكر|ذاكرة|"
     r"شحن|رام|معالج|المساحة|النت|الواي|وطي|علي الصوت|اكتم|صور|سجل|ابعتلي|وريني|اعرض|ورّيني|"
-    r"whatsapp|weather|news|file|folder|screen|remind|timer|email|tv|netflix|youtube|spotify)",
+    r"whatsapp|weather|news|file|folder|screen|remind|timer|email|tv|netflix|youtube|spotify)(?!\w)",
     re.IGNORECASE)
 
 
@@ -1654,7 +1655,12 @@ _ACTIONY_RE = re.compile(
     # the reply", both with no tool call and neither verb listed).
     r"unpause|skip|rewind|fast\s*forward|louder|quieter|send|reply|email|forward|"
     r"share|post)\b"
-    r"|(?:افتح|اقفل|اغلق|شغل|وقف|وطي|علي|اكتم|صور|سجل|ذكرني|فكرني|احذف|امسح|ابحث|دور|ابعت|ارسل|غير|بدل|اعمل|اكتب|اقرا|وريني|اعرض|نزل|حمل)",
+    # Arabic imperatives with HARD word boundaries (chat-first, his Dec 4 decision:
+    # under-trigger rather than over-trigger). Unbounded, علي matched عليه/عليا,
+    # غير matched غيره/غيري and دور matched الدور - ordinary talk was forced into
+    # action mode. Ambiguous phrasing now stays conversation; Karim asks instead.
+    r"|(?<!\w)(?:افتح|اقفل|اغلق|شغل|وقف|وطي|علي|اكتم|صور|سجل|ذكرني|فكرني|احذف|امسح|"
+    r"ابحث|دور|ابعت|ارسل|غير|بدل|اعمل|اكتب|اقرا|وريني|اعرض|نزل|حمل)(?!\w)",
     re.IGNORECASE,
 )
 _ACTION_TEMPERATURE = 0.0
