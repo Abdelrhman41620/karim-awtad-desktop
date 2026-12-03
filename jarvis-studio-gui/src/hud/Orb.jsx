@@ -57,6 +57,7 @@ export default function Orb({ status = "idle", label, onClick }) {
     <button type="button" ref={ref} className={`orb orb--${status}`}
             onPointerDown={burst} onClick={onClick}
             aria-label={label} title={label}>
+      <span className="orb-floor" aria-hidden />
       <span className="orb-halo" aria-hidden />
       <span className="orb-ripple" aria-hidden />
       <span className="orb-ripple orb-ripple--2" aria-hidden />

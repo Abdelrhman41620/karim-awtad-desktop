@@ -10,5 +10,6 @@
   "askBar": "auto",
   "alwaysListen": true,
   "cornerOrb": true,
-  "minimizeAfterStartup": true
+  "minimizeAfterStartup": true,
+  "lowPower": false
 }

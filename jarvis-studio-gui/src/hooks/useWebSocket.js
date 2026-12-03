@@ -187,8 +187,18 @@ export function useWebSocket(view = "main") {
             setStatus(msg.data);
             // Receipt signal for the chat ticks: the backend picked the message up.
             if (msg.data === "thinking" || msg.data === "working") markLastUser("received");
+            // Fresh listen: zero the orb's mic-level pulse until frames arrive.
+            if (msg.data === "listening") {
+              document.documentElement.style.setProperty("--mic-level", "0");
+            }
             break;
           }
+          case "level":
+            // Mic loudness (0..1, ~11 Hz) — written straight to a CSS var so the
+            // orb's halo pulses without a React re-render per frame.
+            document.documentElement.style.setProperty(
+              "--mic-level", String(Math.max(0, Math.min(1, Number(msg.data) || 0))));
+            break;
           case "transcription": {
             // Normal pipeline sends a plain string → one user bubble per turn.
             // Native-audio sends {text, uid} as the live transcript builds, so we

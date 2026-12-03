@@ -24,6 +24,7 @@ export const KARIM_UI_DEFAULTS = {
   askBar: "auto",         // auto (reveals at the bottom edge) | always | hidden
   alwaysListen: true,     // listen continuously; wake by saying "هاي كريم" / "يا كريم"
   cornerOrb: true,        // working in other apps: Karim appears as a small orb bottom-right
+  lowPower: false,        // weak PC: a calm static scene — no aurora, lean or drift animations
   minimizeAfterStartup: true,  // after the start-up chat, step aside to the corner orb
 };
 

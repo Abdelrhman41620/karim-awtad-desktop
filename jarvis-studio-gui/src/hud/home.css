@@ -228,9 +228,19 @@
   --spin: 24s;
   position: relative; flex-shrink: 0; width: var(--orb); height: var(--orb);
   padding: 0; border: none; border-radius: 50%; background: none; cursor: pointer; outline: none;
-  /* cursor lean (Orb.jsx writes --lean-x/y at most once per frame) */
+  /* cursor lean (Orb.jsx writes --lean-x/y at most once per frame) — springy,
+     it overshoots slightly and settles, so the orb feels physical, not stiff */
   transform: translate(var(--lean-x, 0px), var(--lean-y, 0px));
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* the lit "floor" the orb floats above — grounds it in the scene (pure glow,
+   soft gradient falloff, no blur filter) */
+.orb-floor {
+  position: absolute; left: 6%; right: 6%; bottom: -20%; height: 26%;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse, color-mix(in oklab, var(--ac) calc(var(--glow) * 42%), transparent) 0%, transparent 68%);
+  opacity: calc(.7 + var(--mic-level, 0) * .3);
+  transition: opacity 0.3s ease;
 }
 .orb-halo {
   position: absolute; inset: -38%; border-radius: 50%; pointer-events: none;
@@ -239,12 +249,18 @@
 }
 .orb-ball {
   position: absolute; inset: 0; border-radius: 50%; overflow: hidden; isolation: isolate;
-  background: radial-gradient(circle at 50% 55%, color-mix(in oklab, var(--ac) 34%, #0a0f15) 0%, #070a0e 88%);
+  /* glossy 3D base: bright top-left light, deep core, warm falloff */
+  background:
+    radial-gradient(circle at 34% 26%, color-mix(in oklab, white 14%, var(--ac)) 0%, transparent 46%),
+    radial-gradient(circle at 50% 55%, color-mix(in oklab, var(--ac) 34%, #0a0f15) 0%, #070a0e 88%);
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, var(--ac) 26%, transparent),
-    inset 0 -14px 34px rgba(0, 0, 0, 0.5),
-    0 22px 60px -16px color-mix(in oklab, var(--ac) min(100%, calc(var(--glow) * 125%)), transparent);
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    inset 0 10px 22px color-mix(in oklab, white 7%, transparent),
+    inset 0 -18px 38px rgba(0, 0, 0, 0.55),
+    0 10px 26px -8px color-mix(in oklab, var(--ac) min(100%, calc(var(--glow) * 80%)), transparent),
+    0 22px 60px -16px color-mix(in oklab, var(--ac) min(100%, calc(var(--glow) * 125%)), transparent),
+    0 46px 120px -24px color-mix(in oklab, var(--ac) calc(var(--glow) * 90%), transparent);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.6s ease, border-color 0.6s ease;
 }
 .orb:hover .orb-ball { transform: scale(1.035); }
 .orb:focus-visible .orb-ball { box-shadow: 0 0 0 3px var(--h-bg), 0 0 0 5px var(--ac); }
@@ -258,7 +274,12 @@
   opacity: 0.4; animation: orb-float-c 13s ease-in-out infinite; }
 .orb-shine {
   position: absolute; inset: 0; border-radius: 50%;
-  background: radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.05) 22%, transparent 42%);
+  /* glossy specular: a sharp highlight top-left plus a soft rim light at the
+     bottom edge, so the ball reads as a curved glass surface */
+  background:
+    radial-gradient(ellipse 42% 26% at 32% 20%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 45%, transparent 70%),
+    radial-gradient(ellipse 70% 34% at 50% 108%, color-mix(in oklab, var(--ac2) 34%, transparent) 0%, transparent 62%),
+    radial-gradient(circle at 36% 26%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 22%, transparent 42%);
   box-shadow: inset 0 0 calc(var(--orb) * 0.12) color-mix(in oklab, var(--ac) 40%, transparent);
 }
 .orb-ripple {
@@ -275,7 +296,15 @@
 .orb--listening { --spin: 8s; }
 /* organic double-beat pulse while the mic is open — feels like it hears you */
 .orb--listening .orb-ball { animation: orb-listen-pulse 2.4s ease-in-out infinite; }
-.orb--listening .orb-halo { animation-duration: 2.2s; }
+/* amplitude-reactive halo: the backend streams real mic RMS (~11 Hz) into
+   --mic-level; the halo swells and brightens with your voice. The 90ms
+   transition smooths the steps between level updates. */
+.orb--listening .orb-halo {
+  animation: none;
+  opacity: calc(0.55 + var(--mic-level, 0) * 0.45);
+  transform: scale(calc(1 + var(--mic-level, 0) * 0.45));
+  transition: transform 90ms linear, opacity 90ms linear;
+}
 .orb--listening .orb-ripple { animation: orb-ripple 1.8s ease-out infinite; }
 .orb--listening .orb-ripple--2 { animation-delay: 0.9s; }
 .orb--thinking { --spin: 5s; }
