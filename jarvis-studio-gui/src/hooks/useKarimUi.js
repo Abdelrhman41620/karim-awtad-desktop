@@ -12,6 +12,19 @@ export const KARIM_UI_URL =
 const CACHE_KEY = "karim-ui-v1";
 const POLL_MS = 60_000;
 
+/* Keys the remote file may NEVER set (his Dec 4 mic decision): the remote override
+   is a convenience for look-and-feel, but it is also a lever a repo compromise could
+   pull - and alwaysListen opens his microphone. Locked keys fall back to defaults
+   even in the cached copy, since the cache may hold a previously remote-set value. */
+const REMOTE_LOCKED = ["alwaysListen"];
+
+function stripRemoteLocked(raw) {
+  if (!raw || typeof raw !== "object") return raw;
+  const out = { ...raw };
+  for (const k of REMOTE_LOCKED) delete out[k];
+  return out;
+}
+
 export const KARIM_UI_DEFAULTS = {
   minimal: true,          // only the orb and its text; everything else reveals at the edges
   edgeReveal: true,       // false = the hidden parts stay hidden until toggled elsewhere
@@ -45,7 +58,7 @@ export function sanitizeKarimUi(raw) {
 }
 
 function cached() {
-  try { return sanitizeKarimUi(JSON.parse(localStorage.getItem(CACHE_KEY))); }
+  try { return sanitizeKarimUi(stripRemoteLocked(JSON.parse(localStorage.getItem(CACHE_KEY)))); }
   catch { return { ...KARIM_UI_DEFAULTS }; }
 }
 
@@ -57,7 +70,7 @@ export function useKarimUi() {
       try {
         const r = await fetch(`${KARIM_UI_URL}?t=${Date.now()}`, { cache: "no-store" });
         if (!r.ok) return;
-        const next = sanitizeKarimUi(await r.json());
+        const next = sanitizeKarimUi(stripRemoteLocked(await r.json()));
         if (dead) return;
         localStorage.setItem(CACHE_KEY, JSON.stringify(next));
         setUi((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
