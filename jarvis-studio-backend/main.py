@@ -5007,7 +5007,7 @@ def build_live_context() -> str:
 
 
 async def _do_greeting() -> None:
-    """Speak a one-off, context-aware JARVIS greeting shortly after connect."""
+    """Speak a one-off, context-aware Karim greeting shortly after connect."""
     await asyncio.sleep(2.5)                       # let first telemetry/weather land
     set_live_context(build_live_context())
     text = await startup_greeting()
@@ -5016,7 +5016,7 @@ async def _do_greeting() -> None:
     async with _pipeline_lock:
         try:
             await emit("response", text)
-            print(f"[Jarvis] (greeting) {text}", flush=True)
+            print(f"[Karim] (greeting) {text}", flush=True)
             if _tts and not skills.is_muted():
                 await emit("status", "speaking")
                 await _tts.speak(text)

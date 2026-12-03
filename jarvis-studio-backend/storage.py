@@ -52,10 +52,18 @@ def _points_at_other_windows_profile(path: Path) -> bool:
 
 
 def is_configured() -> bool:
-    """True once the user has explicitly chosen a storage location."""
+    """True when the storage root is usable. An unset storage_dir means the default
+    ``~/Jarvis`` (created here on first run): a fresh install must work out of the
+    box, not park on a setup form (Dec 4: the storage gate was the last thing
+    blocking first launch once the factory key shipped). An EXPLICIT path still
+    has to exist and belong to this Windows profile."""
     raw = (_read_config().get("storage_dir") or "").strip().strip('"')
     if not raw:
-        return False
+        try:
+            DEFAULT_ROOT.mkdir(parents=True, exist_ok=True)
+            return DEFAULT_ROOT.is_dir()
+        except Exception:  # noqa: BLE001
+            return False
     root = Path(raw).expanduser()
     if _points_at_other_windows_profile(root):
         return False
