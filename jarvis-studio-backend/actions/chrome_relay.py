@@ -183,7 +183,7 @@ class Relay:
         """Refuse what isn't the extension or JARVIS's own Playwright."""
         origin = request.headers.get("Origin", "")
         if request.path == "/extension":
-            return None if origin == ORIGIN else connection.respond(403, "JARVIS extension only\n")
+            return None if origin == ORIGIN else connection.respond(403, "Karim extension only\n")
         if request.path == CDP_PATH:
             return None if not origin else connection.respond(403, "Not from a web page\n")
         return connection.respond(404, "")

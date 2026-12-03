@@ -128,7 +128,7 @@ async def submit(data: dict, runtime) -> None:
                 if not runtime._tts or runtime.skills.is_muted():
                     raise ValueError("Speech is unavailable or muted.")
                 if runtime._pipeline_lock is None or runtime._pipeline_lock.locked():
-                    raise ValueError("JARVIS is busy. Stop its current reply before reading.")
+                    raise ValueError("Karim is busy. Stop its current reply before reading.")
                 async with runtime._pipeline_lock:
                     await runtime.emit("status", "speaking")
                     try:

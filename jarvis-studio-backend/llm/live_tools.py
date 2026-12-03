@@ -580,7 +580,7 @@ GROUPS = {
               ("record", "make_qr_code", "generate_image", "control_spotify")),
     "planner": ("The agenda/schedule, recurring routines, playbooks (taught recipes)",
                 ("manage_schedule", "manage_routine", "manage_playbook")),
-    "hud": ("JARVIS's own HUD: theme, background, panels, opening its views, "
+    "hud": ("Karim's own HUD: theme, background, panels, opening its views, "
             "clearing the chat",
             ("customize_screen", "control_interface", "clear_conversation")),
     "manual": ("Single manual moves in the browser or the window in front (scroll, "

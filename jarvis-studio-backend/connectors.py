@@ -127,7 +127,7 @@ CATALOG = [
          "Make an app password: Yahoo (Account security ▸ Generate app password) or iCloud "
          "(account.apple.com ▸ Sign-In and Security ▸ App-Specific Passwords). Another "
          "provider: its IMAP server name and a password it allows for mail apps.",
-         "JARVIS reads and writes drafts only; it never sends."],
+         "Karim reads and writes drafts only; it never sends."],
      "fields": [_field("provider", "Provider", kind="select",
                        options=[["yahoo", "Yahoo"], ["icloud", "iCloud"], ["custom", "Other (IMAP)"]]),
                 _field("address", "Email address", placeholder="you@example.com", kind="email"),

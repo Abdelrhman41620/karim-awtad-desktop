@@ -385,7 +385,7 @@ def message(frm: str, to: str, kind: str, text: str, items=(), task: str = "") -
 
 
 NEXT_SYSTEM = (
-    "JARVIS's agents are working through a user's request. Given the request and what "
+    "Karim's agents are working through a user's request. Given the request and what "
     "they have done so far, is any part of it still not done? Agents:\n" + _AGENT_LIST +
     "If everything asked for is done, reply {\"next\":null}. Otherwise reply with the ONE "
     "next step: {\"next\":{\"agent\":\"" + _AGENT_ENUM + "\",\"task\":\"a complete "
