@@ -3,7 +3,7 @@
 // "@handle" in a message reaches one from anywhere. Each agent has its own colour.
 export const AGENT_PICKS = [
   { id: "auto", name: "Auto", handle: "auto", color: "var(--accent)",
-    hint: "JARVIS picks the agents for each request and hands work between them" },
+    hint: "Karim picks the agents for each request and hands work between them" },
   { id: "computer", name: "Desktop", handle: "desktop", color: "#f5a524",
     hint: "Windows apps — opens, types, saves, clicks" },
   { id: "browser", name: "Browser", handle: "browser", color: "#5b8cff",
@@ -21,7 +21,7 @@ export const AGENT_PICKS = [
 export const agentPick = (id) => AGENT_PICKS.find((a) => a.id === id) || AGENT_PICKS[0];
 
 // Name + colour for an agent in a chat card (agents talking to each other); the chat
-// agent is JARVIS itself, so it isn't in the row.
+// agent is Karim itself, so it isn't in the row.
 export const agentLook = (id) => (id === "chat"
   ? { name: "Chat", color: "var(--accent)" }
   : agentPick(id));

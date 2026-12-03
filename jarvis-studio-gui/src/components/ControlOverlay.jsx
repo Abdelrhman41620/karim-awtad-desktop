@@ -1,15 +1,15 @@
-// ControlOverlay.jsx — the floating "JARVIS CONTROLLING" HUD shown DURING desktop
+// ControlOverlay.jsx — the floating "Karim CONTROLLING" HUD shown DURING desktop
 // computer control.
 //
 // Compact bar by default (LIVE/PAUSED + timer, Stop / Pause-Resume / Minimize, and
-// a CORRECTION textbox to steer JARVIS mid-task). EXPAND it to watch the whole
-// process live: the PLAN, the scrolling step log, and the screenshots JARVIS is
+// a CORRECTION textbox to steer Karim mid-task). EXPAND it to watch the whole
+// process live: the PLAN, the scrolling step log, and the screenshots Karim is
 // taking. Minimize it to a tiny LIVE pill.
 //
-// It's its own Tauri window (label "control-overlay") because while JARVIS drives
+// It's its own Tauri window (label "control-overlay") because while Karim drives
 // the desktop the controlled app is in front, not the main HUD. It never covers the
-// screen, so it can't block JARVIS's own clicks; the window TITLE is "JARVIS", so
-// computer._guard() treats it as JARVIS's own and won't actuate while you type here.
+// screen, so it can't block Karim's own clicks; the window TITLE is "Karim", so
+// computer._guard() treats it as Karim's own and won't actuate while you type here.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWebSocket } from "../hooks/useWebSocket";
@@ -198,7 +198,7 @@ export default function ControlOverlay() {
             {lastShot?.image && (
               <div className="co-shot">
                 <span className="co-shot-label">SEEN</span>
-                <img src={lastShot.image} alt="what JARVIS sees" />
+                <img src={lastShot.image} alt="what Karim sees" />
               </div>
             )}
             <div className="co-steps" ref={stepsRef} aria-live="polite">
@@ -240,7 +240,7 @@ export default function ControlOverlay() {
           onFocus={onCorrFocus}
           onBlur={onCorrBlur}
           onKeyDown={(e) => { if (e.key === "Enter") sendCorr(); }}
-          placeholder="Tell JARVIS what to fix…"
+          placeholder="Tell Karim what to fix…"
         />
         <button className="co-btn co-send" title="Send correction" onClick={sendCorr}>➤</button>
       </div>

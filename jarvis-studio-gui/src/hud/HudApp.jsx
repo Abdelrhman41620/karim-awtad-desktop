@@ -1,9 +1,9 @@
 import HeaderTools from "./HeaderTools";
-/* HudApp.jsx — the home screen: a header (menus + quick controls), JARVIS at the
+/* HudApp.jsx — the home screen: a header (menus + quick controls), Karim at the
    centre (time, the orb, what it's doing, its last reply and an ask box), and the
    live cards in a column on each side. Responsive: it lays out for the window
    rather than scaling a fixed picture. App owns every open/collapse state so
-   JARVIS can drive the screen by voice; `screen` (Customize) holds the look (colours,
+   Karim can drive the screen by voice; `screen` (Customize) holds the look (colours,
    font, corners, glow, card style, centrepiece, gauges, background) and the layout
    (density, which cards show, and where — drag a card's header to move it). */
 
@@ -65,7 +65,7 @@ function HeroClock({ active }) {
   );
 }
 
-/* The ask box: a message goes straight to JARVIS and the reply appears above it. */
+/* The ask box: a message goes straight to Karim and the reply appears above it. */
 export function AskBar({ inputRef, onSend, onListen, onUpload, voice, status, placeholder, onBusyChange }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
@@ -229,9 +229,9 @@ export function JarvisHUD({
   recordings = {},
   isConnected = false,
   allowedDirs = [],
-  // collapsible card state (controlled by App so JARVIS can toggle them)
+  // collapsible card state (controlled by App so Karim can toggle them)
   panels = {}, onTogglePanel,
-  // overlays (App owns these so JARVIS can drive them too)
+  // overlays (App owns these so Karim can drive them too)
   chatOpen, setChatOpen,
   skillsOpen, setSkillsOpen,
   onOpenCamera,
@@ -339,7 +339,7 @@ export function JarvisHUD({
   };
 
   // A task from the phone runs without a turn of its own here, so the status can be
-  // idle while it works: the running task still says what JARVIS is doing.
+  // idle while it works: the running task still says what Karim is doing.
   const shownStatus = status === "idle" && activeTask ? "working" : status;
   const statusKey = STATUS_KEYS.includes(shownStatus) ? shownStatus : "idle";
   const title = t(`status.${statusKey}.title`);

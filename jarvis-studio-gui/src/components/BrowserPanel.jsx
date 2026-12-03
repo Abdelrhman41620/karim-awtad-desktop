@@ -1,5 +1,5 @@
-// BrowserPanel.jsx — JARVIS companion side panel.
-// Sits on the right edge of the screen while JARVIS drives its browser on the left.
+// BrowserPanel.jsx — Karim companion side panel.
+// Sits on the right edge of the screen while Karim drives its browser on the left.
 // Shows the active browser task, live steps, and page screenshots.
 
 import { useEffect, useRef, useMemo, useState } from "react";
@@ -316,7 +316,7 @@ export default function BrowserPanel() {
           </button>
         </form>
         <div className="bp-foot-text">
-          JARVIS pauses for your approval before anything destructive. This panel is
+          Karim pauses for your approval before anything destructive. This panel is
           read-only — what it did and saw.
         </div>
       </footer>

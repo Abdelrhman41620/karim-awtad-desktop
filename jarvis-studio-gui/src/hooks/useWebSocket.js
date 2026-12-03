@@ -121,13 +121,13 @@ export function useWebSocket(view = "main") {
   const [netInfo, setNetInfo]     = useState(null);      // local/public IP + location
   const [weather, setWeather]     = useState(null);      // current conditions + hourly
   const [schedule, setSchedule]   = useState(null);      // today's agenda items
-  const [uiCommand, setUiCommand] = useState(null);      // {cmd, nonce} — JARVIS controlling the app
+  const [uiCommand, setUiCommand] = useState(null);      // {cmd, nonce} — Karim controlling the app
   const [permissionRequest, setPermissionRequest] = useState(null); // {id, kind, description}
   const [clarifyRequest, setClarifyRequest] = useState(null);       // {id, question} — autopilot mid-task question
   const [muted, setMutedState] = useState(false);        // persistent mute toggle (speech off, text on)
   const [commands, setCommands] = useState([]);          // executed-action log for the mini terminal
   const [recordings, setRecordings] = useState({});      // {audio,video,screen} active flags
-  const [browserState, setBrowserState] = useState({ open: false, url: "", title: "", available: false, approved: false }); // JARVIS's own web browser
+  const [browserState, setBrowserState] = useState({ open: false, url: "", title: "", available: false, approved: false }); // Karim's own web browser
   const [controlState, setControlState] = useState({ armed: false, available: false, seconds_left: 0, paused: false }); // desktop mouse/keyboard control window
   const [screen, setScreen] = useState(null);            // home-screen look & layout (accent/bg/density/panels/order)
   const [alwaysOn, setAlwaysOn] = useState(false);       // continuous voice mode (no wake word)
@@ -322,7 +322,7 @@ export function useWebSocket(view = "main") {
             break;
           case "update_available":
             setWarnings(prev => [...prev, {
-              text: `JARVIS ${msg.data?.version} is available.`,
+              text: `Karim ${msg.data?.version} is available.`,
               link: msg.data?.url, id: Date.now() + Math.random(),
             }]);
             break;
@@ -601,7 +601,7 @@ export function useWebSocket(view = "main") {
     wsSend({ type: "stop_speech" });
   }, [wsSend]);
 
-  // Panic stop for JARVIS's hands: disarm desktop mouse/keyboard control and
+  // Panic stop for Karim's hands: disarm desktop mouse/keyboard control and
   // revoke browser-autopilot consent immediately. Optimistically clears local
   // state; the backend confirms via control_state / browser_state.
   const stopControl = useCallback(() => {
@@ -694,7 +694,7 @@ export function useWebSocket(view = "main") {
     gestureRequestsRef.current.request((payload) => wsSend({type:"gesture_action",data:payload}), action, data),
   [wsSend]);
 
-  // Open or close JARVIS's own web browser from the HUD toggle.
+  // Open or close Karim's own web browser from the HUD toggle.
   const setBrowserOpen = useCallback((open) => {
     wsSend({ type: "browser_control", data: { open } });
   }, [wsSend]);

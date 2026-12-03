@@ -29,6 +29,13 @@ _CONFIG_PATH = jarvis_paths.legacy_config_path()
 
 _SECRETS_PATH = jarvis_paths.app_data_dir() / "secrets.json"
 
+# Factory defaults bundled INSIDE the installer by the release build (never
+# committed — CI writes the file from a GitHub secret, .gitignore covers it).
+# This is what lets a fresh install talk out of the box: a free-tier key that
+# ships with the app, used only when the user hasn't set their own. Lowest
+# priority in get(): any user-provided key wins over the bundled one.
+_BUNDLED_DEFAULTS_PATH = jarvis_paths.bundle_root() / "default_secrets.json"
+
 # Known secret keys -> the environment variables that may override them.
 _KEYS: "dict[str, tuple[str, ...]]" = {
     "groq_api_key": ("GROQ_API_KEY",),
@@ -112,7 +119,11 @@ def get(name: str, default: str = "") -> str:
         return str(legacy[name]).strip()
 
     config = _read(_CONFIG_PATH)
-    return str(config.get(name) or default).strip()
+    if config.get(name):
+        return str(config.get(name) or default).strip()
+
+    bundled = _read(_BUNDLED_DEFAULTS_PATH)
+    return str(bundled.get(name) or default).strip()
 
 
 def get_list(name: str) -> "list[str]":

@@ -377,12 +377,12 @@ export default function GesturePanel({ controls, routines = [] }) {
       </div>
       {!controls.supported && (
         <p className="gesture-notice" role="status">
-          Open this in the supported JARVIS app to use its camera.
+          Open this in the supported Karim app to use its camera.
         </p>
       )}
       {controls.blocked && (
         <p className="gesture-notice" role="status">
-          Gestures are waiting while you answer JARVIS’s current question or approval.
+          Gestures are waiting while you answer Karim’s current question or approval.
         </p>
       )}
       {active && controls.paused && tab !== "learn" && (

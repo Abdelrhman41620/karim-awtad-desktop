@@ -8,7 +8,7 @@ it("lets a user explore without saving fake credentials or claiming AI setup is 
   const onExplore=vi.fn(), onSave=vi.fn(); let view;
   await act(async()=>{view=create(<Onboarding sysInfo={{storage_dir:"C:/Jarvis"}} onSave={onSave} onExplore={onExplore}/>)});
   const buttons=view.root.findAllByType("button");
-  expect(buttons.find((node)=>textOf(node).includes("Start JARVIS")).props.disabled).toBe(true);
+  expect(buttons.find((node)=>textOf(node).includes("Start Karim")).props.disabled).toBe(true);
   await act(async()=>buttons.find((node)=>textOf(node)==="Explore without an AI key").props.onClick());
   expect(onExplore).toHaveBeenCalledOnce(); expect(onSave).not.toHaveBeenCalled();
   await act(async()=>view.unmount());

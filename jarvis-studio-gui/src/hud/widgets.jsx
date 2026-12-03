@@ -1,5 +1,5 @@
 /* widgets.jsx — the home screen's cards: System, Power, Agenda, Weather, Network and
-   the command log. Each one collapses to a one-line summary in its header (JARVIS
+   the command log. Each one collapses to a one-line summary in its header (Karim
    can expand/collapse them by voice too: App owns the open state), and is dragged
    by that header to rearrange them. */
 
@@ -448,7 +448,7 @@ export function LogWidget({ commands = [], open, onToggle }) {
             meta={commands.length ? `${commands.length}` : null}
             summary={!last ? "Nothing run yet" : last.ok === false ? `${last.type} failed` : last.message || last.type}>
       <div className="log" ref={bodyRef}>
-        {commands.length === 0 && <div className="wd-empty">Actions JARVIS runs show up here.</div>}
+        {commands.length === 0 && <div className="wd-empty">Actions Karim runs show up here.</div>}
         {commands.slice(-40).map((c, i) => (
           <div key={i} className={`log-row${c.ok === false ? " is-err" : ""}`}>
             <span className="log-ico"><Icon name={c.ok === false ? "close" : "check"} size={12} stroke={2} /></span>

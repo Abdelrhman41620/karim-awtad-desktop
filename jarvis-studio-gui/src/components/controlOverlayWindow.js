@@ -16,7 +16,7 @@ export async function syncControlOverlay(active) {
     await syncAuxiliaryWindow("control-overlay", active, async (win) => {
       // Exclude this always-on-top bar from screen capture (config sets it too; we
       // re-assert on show). WDA_EXCLUDEFROMCAPTURE keeps it visible to the user but
-      // INVISIBLE to JARVIS's own vision screenshots — otherwise the overlay paints
+      // INVISIBLE to Karim's own vision screenshots — otherwise the overlay paints
       // over the very app the operator is trying to read (it was occluding BlueJ's
       // "Create New Class" dialog, so the operator couldn't see the field/buttons).
       try { await win.setContentProtected(true); } catch { /* older webview: config still applies */ }

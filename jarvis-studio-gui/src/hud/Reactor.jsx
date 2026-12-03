@@ -96,7 +96,7 @@ function Rings({ status, rgb, layer, active }) {
   return <canvas ref={cvs} className={`reactor-rings reactor-rings--${layer}`} aria-hidden />;
 }
 
-/* A row of bars that moves with what JARVIS is doing (pure CSS, see home.css). */
+/* A row of bars that moves with what Karim is doing (pure CSS, see home.css). */
 export function Waveform({ status = "idle", bars = 36 }) {
   return (
     <div className={`im-wave im-wave--${status}`} aria-hidden="true">

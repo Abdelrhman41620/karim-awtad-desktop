@@ -4,7 +4,7 @@ import { rankCommands } from "./commandSearch";
 const CMDS = [
   { id: "chat", label: "Open conversation", group: "Panels", keywords: "chat talk messages" },
   { id: "keys", label: "Settings: API Keys", group: "Settings", keywords: "groq gemini credentials" },
-  { id: "mute", label: "Mute JARVIS", group: "Voice", keywords: "silence speech" },
+  { id: "mute", label: "Mute Karim", group: "Voice", keywords: "silence speech" },
   { id: "shot", label: "Take a screenshot", group: "Tools", keywords: "capture screen" },
   { id: "rec", label: "Start screen recording", group: "Tools", keywords: "capture video" },
 ];

@@ -85,6 +85,15 @@ try {
         throw "Expected $Dist\jarvis-backend.exe was not produced."
     }
 
+    # Factory default keys (free tier, written by CI from a repo secret, never
+    # committed) ride next to the exe so a fresh install talks out of the box.
+    # app_secrets.get() reads them LAST - any key the user sets wins.
+    $Defaults = Join-Path $Backend "default_secrets.json"
+    if (Test-Path $Defaults) {
+        Copy-Item $Defaults (Join-Path $Dist "default_secrets.json") -Force
+        Write-Host "Bundled default_secrets.json into the backend bundle." -ForegroundColor DarkGray
+    }
+
     # ── Bundle the heavy runtime assets (Chromium / Piper) ─────────────
     # Prefetch them into preload-assets\ next to the frozen exe so a fresh install
     # works OFFLINE with no first-run download. The backend reads this folder via

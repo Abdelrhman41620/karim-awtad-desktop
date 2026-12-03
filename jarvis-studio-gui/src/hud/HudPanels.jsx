@@ -77,7 +77,7 @@ export function SkillsOverlay({ onOpenHandsFree, open, onClose, recordings = {},
     <div className={`sideov ${open ? "open" : ""}`} aria-hidden={!open}>
       <div className="sideov-scrim" onClick={onClose} />
       <aside className="sideov-panel" role="dialog" aria-label="Skills">
-        <SideHeader title="Skills" sub="Quick tools JARVIS can run for you right now" onClose={onClose} />
+        <SideHeader title="Skills" sub="Quick tools Karim can run for you right now" onClose={onClose} />
         <div className="sideov-body">
           <button type="button" className="skill-rec" onClick={() => { onClose(); onOpenHandsFree?.(); }}>Hands-free: Read, Steps and Music</button>
           <section className="skill-sec">
@@ -139,7 +139,7 @@ export function SkillsOverlay({ onOpenHandsFree, open, onClose, recordings = {},
           <section className="skill-sec">
             <h4>File-system access <span className="skill-safe">Read-only</span></h4>
             <p className="skill-note">
-              JARVIS may only <strong>list</strong> these folders and <strong>read</strong> files inside them
+              Karim may only <strong>list</strong> these folders and <strong>read</strong> files inside them
               (each read asks your approval). It can never run, write, move, or delete anything.
             </p>
             <ChipList items={allowedDirs} onRemove={(d) => onSaveDirs(allowedDirs.filter((x) => x !== d))}
@@ -152,7 +152,7 @@ export function SkillsOverlay({ onOpenHandsFree, open, onClose, recordings = {},
   );
 }
 
-/* ───────── Capabilities overlay — what JARVIS can do ───────── */
+/* ───────── Capabilities overlay — what Karim can do ───────── */
 const CAPABILITIES = [
   { group: "Conversation", items: ["Answer questions, explain, advise", "Render charts, tables, schedules & flowcharts", "Translate text (typed or from the camera)", "Talk by wake word, Ctrl+Space, always-on listening, native voice, or chat", "Conversation mode — short, natural back-and-forth", "Speaks with a natural British neural voice (offline Piper, or ElevenLabs)", "Attach an image or document in chat and ask about it"],
     try: ["Make a table of the planets and their moons", "Explain how a heat pump works"] },
@@ -206,13 +206,13 @@ export function CapabilitiesOverlay({ open, onClose, onAsk }) {
         <div className="sideov-search">
           <Icon name="search" size={15} />
           <input ref={searchRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)}
-                 placeholder="Search what JARVIS can do…" aria-label="Search capabilities" />
+                 placeholder="Search what Karim can do…" aria-label="Search capabilities" />
         </div>
         <div className="sideov-body">
           {groups.length === 0 && (
             <div className="cap-none">
               Nothing matches “{query}”.{" "}
-              <button className="cap-try" onClick={() => tryIt(query)}><Icon name="send" size={12} />Ask JARVIS anyway</button>
+              <button className="cap-try" onClick={() => tryIt(query)}><Icon name="send" size={12} />Ask Karim anyway</button>
             </div>
           )}
           {groups.map((c) => (
@@ -227,7 +227,7 @@ export function CapabilitiesOverlay({ open, onClose, onAsk }) {
                 <div className="cap-tries">
                   <span className="cap-tries-l">Try</span>
                   {c.try.map((t) => (
-                    <button key={t} className="cap-try" onClick={() => tryIt(t)} title="Send this to JARVIS">
+                    <button key={t} className="cap-try" onClick={() => tryIt(t)} title="Send this to Karim">
                       “{t}”
                     </button>
                   ))}
@@ -286,16 +286,16 @@ export function PowerOverlay({ open, onClose, runAction }) {
 }
 
 
-/* ───────── Memory overlay — everything JARVIS has stored, with forget ───────── */
+/* ───────── Memory overlay — everything Karim has stored, with forget ───────── */
 const MEM_KINDS = [
   { key: "facts", kind: "fact", label: "About you", color: "var(--ac)",
-    note: "JARVIS reads these before every reply." },
+    note: "Karim reads these before every reply." },
   { key: "routines", kind: "routine", label: "Routines", color: "#c7a6ff",
-    note: "Steps JARVIS runs when you say a routine's name, at its time, or when you press Run." },
+    note: "Steps Karim runs when you say a routine's name, at its time, or when you press Run." },
   { key: "playbooks", kind: "playbook", label: "Playbooks", color: "#6ee7a8",
-    note: "Recipes JARVIS follows when you say one of their phrases." },
+    note: "Recipes Karim follows when you say one of their phrases." },
   { key: "learned", kind: "learned", label: "Learned routines", color: "var(--amber)",
-    note: "Steps saved from tasks JARVIS finished on its own, reused as a head start next time." },
+    note: "Steps saved from tasks Karim finished on its own, reused as a head start next time." },
   { key: "conversations", kind: "conversation", label: "Saved chats", color: "#8fa9bd",
     note: "Past conversations. Open one to pick up where you left off." },
 ];
@@ -425,7 +425,7 @@ export function MemoryOverlay({ open, onClose, memory, onRemember, onForget, onO
         <header className="memx-hd">
           <div className="memx-hd-txt">
             <span className="memx-kicker">Memory</span>
-            <h2 className="memx-title">What JARVIS knows</h2>
+            <h2 className="memx-title">What Karim knows</h2>
             {m.location && <p className="memx-loc">Kept on this PC in <code>{m.location}</code></p>}
           </div>
           <div className="memx-hd-tools">
@@ -474,7 +474,7 @@ export function MemoryOverlay({ open, onClose, memory, onRemember, onForget, onO
             {tab === "facts" && !q && (
               <form className="memx-add" onSubmit={remember}>
                 <input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="New fact"
-                       placeholder="Something JARVIS should always know — e.g. I'm vegetarian" maxLength={300} />
+                       placeholder="Something Karim should always know — e.g. I'm vegetarian" maxLength={300} />
                 <button type="submit" disabled={!draft.trim()}>Remember</button>
               </form>
             )}
@@ -511,10 +511,10 @@ export function MemoryOverlay({ open, onClose, memory, onRemember, onForget, onO
             {memory && !q && list.length === 0 && (
               <p className="memx-empty">
                 {{
-                  facts: "Nothing yet. Tell JARVIS “remember that…”, or add something above.",
+                  facts: "Nothing yet. Tell Karim “remember that…”, or add something above.",
                   routines: "No routines. Add one above, or say “make a routine called…”.",
                   playbooks: "No playbooks. Teach one by saying “learn a playbook called…”.",
-                  learned: "Nothing learned yet. Routines appear here after JARVIS completes a multi-step task.",
+                  learned: "Nothing learned yet. Routines appear here after Karim completes a multi-step task.",
                   conversations: "No saved chats. Starting a new chat saves the current one here.",
                 }[tab]}
               </p>
@@ -649,7 +649,7 @@ export const ChatMessage = memo(function ChatMessage({ m, runAction, onCopy }) {
   const time = msgTime(m.ts);
   return (
     <div className={`cmsg cmsg--${mine ? "user" : "jarvis"}`}>
-      <span className="cmsg-role">{mine ? "You" : "JARVIS"}</span>
+      <span className="cmsg-role">{mine ? "You" : "Karim"}</span>
       <div className="cmsg-bubble">
         {mine
           ? m.text
@@ -782,7 +782,7 @@ export function ChatOverlay({ open, onClose, status, messages = [], onSend, onSt
       .catch(() => {});
   }, [onNotify]);
 
-  // JARVIS is mid-reply when thinking/working or a bubble is still streaming —
+  // Karim is mid-reply when thinking/working or a bubble is still streaming —
   // show a Stop button (interrupts generation + speech) in place of Send.
   const busy = status === "thinking" || status === "working"
     || messages.some((m) => m.streaming);
@@ -880,7 +880,7 @@ export function ChatOverlay({ open, onClose, status, messages = [], onSend, onSt
             <ChatMessage key={m.id} m={m} runAction={runAction} onCopy={copy} />
           ))}
           {status === "thinking" && (
-            <div className="cmsg cmsg--jarvis"><span className="cmsg-role">JARVIS</span>
+            <div className="cmsg cmsg--jarvis"><span className="cmsg-role">Karim</span>
               <div className="cmsg-bubble cmsg-typing"><i /><i /><i /></div></div>
           )}
         </div>

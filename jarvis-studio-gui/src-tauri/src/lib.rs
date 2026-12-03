@@ -196,7 +196,24 @@ fn confine_to_job(child: &Child) {
 #[cfg(not(windows))]
 fn confine_to_job(_child: &Child) {}
 
+/// Kill any jarvis-backend.exe left over from an older install or a crashed run.
+/// An orphan holds port 8765 with its own session token, so a freshly launched
+/// GUI can never authenticate and sits on "Connecting" forever (Dec 3 report).
+/// Best-effort: any failure (no such process, no permission) is ignored.
+#[cfg(windows)]
+fn kill_orphaned_backends() {
+    let _ = std::process::Command::new("taskkill")
+        .args(["/F", "/IM", "jarvis-backend.exe"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+}
+
+#[cfg(not(windows))]
+fn kill_orphaned_backends() {}
+
 fn spawn_backend(app: &tauri::App, token: &str) -> Option<Child> {
+    kill_orphaned_backends();
     let child = if let Some(dir) = bundled_backend_dir(app) {
         spawn_bundled_backend(&dir, token)
     } else if let Some(dir) = dev_python_backend_dir() {
@@ -248,10 +265,15 @@ async fn set_aux_window(app: tauri::AppHandle, window: tauri::WebviewWindow, lab
 
 /// Ask the release feed for a newer version and, if there is one, download, verify its
 /// signature, install it and restart. A failure only logs: the app keeps running.
+/// The check is delayed: a silent reinstall+restart minutes after first launch reads
+/// as a crash (Dec 3 report), so updates never interrupt the first-launch window.
 #[cfg(desktop)]
 fn check_for_update(handle: tauri::AppHandle) {
     use tauri_plugin_updater::UpdaterExt;
-    tauri::async_runtime::spawn(async move {
+    std::thread::spawn(move || {
+        // tokio is not a direct dependency: wait on a plain thread, then run the check.
+        std::thread::sleep(std::time::Duration::from_secs(600));
+        tauri::async_runtime::block_on(async move {
         let updater = match handle.updater() {
             Ok(updater) => updater,
             Err(error) => {
@@ -270,6 +292,7 @@ fn check_for_update(handle: tauri::AppHandle) {
             Ok(None) => eprintln!("updater: already on the latest version"),
             Err(error) => eprintln!("updater: check failed: {error}"),
         }
+        });
     });
 }
 

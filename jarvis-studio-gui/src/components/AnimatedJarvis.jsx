@@ -1,7 +1,7 @@
 import { useRef, useEffect } from "react";
 
 /**
- * AnimatedJarvis — a JARVIS / arc-reactor style HUD core.
+ * AnimatedJarvis — a Karim / arc-reactor style HUD core.
  *
  * Pure canvas: a glowing tri-core surrounded by counter-rotating tick rings,
  * radial spokes and a sweeping radar arc, all wrapped in a breathing cyan glow.

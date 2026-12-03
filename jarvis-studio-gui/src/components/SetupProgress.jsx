@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import "./setup-progress.css";
 
 // First-run setup screen: the installer bundles the runtime components (browser
-// engine, speech model, neural voice), but if one is ever missing/corrupt JARVIS
+// engine, speech model, neural voice), but if one is ever missing/corrupt Karim
 // re-fetches it here. Driven by the backend's `setup_progress` websocket events
 // (see provisioning.py). `onRepair` re-runs setup for any failed component.
 export default function SetupProgress({ progress, onRepair }) {
@@ -52,7 +52,7 @@ export default function SetupProgress({ progress, onRepair }) {
           <span className="setup-ring-core" />
         </div>
         <div className="setup-kicker">{anyError ? "Setup needs your attention" : "First-run setup"}</div>
-        <div className="setup-title">Getting JARVIS ready</div>
+        <div className="setup-title">Getting Karim ready</div>
         <div className="setup-sub">
           {anyError
             ? "A component couldn't be set up, sir. The rest are ready — retry the missing one below."

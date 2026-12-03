@@ -11,7 +11,7 @@ import "./corner-orb.css";
 const IDLE_W = 120;
 const BUSY_W = 134;
 const WIN_H = 40;
-// Approve/Deny card (shown wherever the user is when JARVIS needs permission).
+// Approve/Deny card (shown wherever the user is when Karim needs permission).
 const PERM_W = 360;
 const PERM_H = 120;
 const BOTTOM_MARGIN = 10;
@@ -143,14 +143,14 @@ export default function Overlay() {
   const displayStatus = previewStatus || status;
   const busy = displayStatus !== "idle";
   // An Approve/Deny request OVERRIDES the normal show rules — hide-list, idle
-  // state, AND the on-JARVIS exclusion: the user MUST see it wherever they are.
+  // state, AND the on-Karim exclusion: the user MUST see it wherever they are.
   // This used to also exclude on_jarvis, deferring to the main HUD's modal — but
   // that modal is only force-surfaced when the overlay is DISABLED, so with the
-  // overlay enabled and the (≤1.5s-stale) foreground read coming back as a JARVIS
+  // overlay enabled and the (≤1.5s-stale) foreground read coming back as a Karim
   // window — e.g. while a slow app like BlueJ was still cold-booting and hadn't
   // grabbed focus — the pill HID itself (shouldShow also bails on on_jarvis) and
   // the prompt was invisible in BOTH windows, silently stalling the task. The
-  // pill is always-on-top, so showing the card is safe even over JARVIS's own
+  // pill is always-on-top, so showing the card is safe even over Karim's own
   // windows; a redundant HUD modal (if its window is visible) is harmless.
   const permPending = !!permissionRequest && overlay?.enabled !== false;
   const kui = useKarimUi();
@@ -202,7 +202,7 @@ export default function Overlay() {
       <div className="pill-root">
         <div className="perm-card" style={{ color: accent, "--pill-rgb": accentRgb }}
              role="alertdialog" aria-label="Permission required">
-          <div className="perm-card-kicker">⚠ JARVIS — AUTHORISATION REQUIRED</div>
+          <div className="perm-card-kicker">⚠ Karim — AUTHORISATION REQUIRED</div>
           <div className="perm-card-desc">
             Wants to <strong>{permissionRequest.description}</strong>
           </div>
@@ -242,7 +242,7 @@ export default function Overlay() {
       <div
         className={`pill pill--${displayStatus}${busy ? " is-busy" : ""}`}
         style={{ color: accent, "--pill-rgb": accentRgb }}
-        title={busy ? displayStatus : "Tap to talk to JARVIS"}
+        title={busy ? displayStatus : "Tap to talk to Karim"}
         onClick={busy ? undefined : handleListen}
       >
         <div className="pill-face">

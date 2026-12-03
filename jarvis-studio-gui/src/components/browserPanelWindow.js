@@ -1,4 +1,4 @@
-// Position/show the browser-panel Tauri window beside JARVIS's Chromium browser.
+// Position/show the browser-panel Tauri window beside Karim's Chromium browser.
 // Called from the main HUD when browser_state.open changes (belt-and-suspenders:
 // the panel window also watches the same state on its own websocket).
 

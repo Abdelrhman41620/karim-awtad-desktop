@@ -36,11 +36,16 @@ it("allows continuing after an optional component fails and offers retry", async
   expect(renderer.toJSON()).toBeNull();
   expect(repair).not.toHaveBeenCalled();
 });
-it("offers startup recovery before a backend connection exists", async () => {
+it("auto-switches to local features and offers recovery after a slow boot", async () => {
   vi.stubGlobal("window", {});
+  vi.useFakeTimers();
   const proceed = vi.fn();
   await act(async () => {
     renderer = create(<BootOverlay connected={false} onContinue={proceed} />);
+  });
+  expect(renderer.root.findAllByType("button")).toHaveLength(0);
+  await act(async () => {
+    vi.advanceTimersByTime(41000);
   });
   const buttons = renderer.root.findAllByType("button");
   expect(buttons.map((button) => button.children.join(""))).toContain(
@@ -50,6 +55,7 @@ it("offers startup recovery before a backend connection exists", async () => {
     buttons[0].props.onClick();
   });
   expect(proceed).toHaveBeenCalledOnce();
+  vi.useRealTimers();
 });
 it("remembers an explicit key-free exploration choice across remount", async () => {
   const saved = new Map();

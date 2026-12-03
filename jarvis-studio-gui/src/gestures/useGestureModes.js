@@ -337,7 +337,7 @@ export function useGestureModes({
           h.listen?.();
           setMessage("Listening requested.");
         } else
-          setMessage("Wait for JARVIS to finish, then try listening again.");
+          setMessage("Wait for Karim to finish, then try listening again.");
         return;
       }
       if (action === "voice.stop") {
@@ -638,7 +638,7 @@ export function useGestureModes({
             if (c) {
               if (!visible || context.current.blocked)
                 throw new Error(
-                  "Keep JARVIS visible and dismiss approvals before calibration.",
+                  "Keep Karim visible and dismiss approvals before calibration.",
                 );
               if (Date.now() < c.startAt)
                 setMessage(

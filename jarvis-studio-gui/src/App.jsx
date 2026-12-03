@@ -23,7 +23,7 @@ import GestureWorkspace from "./gestures/GestureWorkspace";
 import { syncAuxiliaryWindow, voiceOverlayVisible } from "./components/auxiliaryWindows";
 import { controlPresentation, shouldShowControlTint, startControlTintLease } from "./components/controlTint";
 
-// Section name (as JARVIS says it) → panels-state key. Module-scope constant —
+// Section name (as Karim says it) → panels-state key. Module-scope constant —
 // it never changes, so there's no reason to rebuild it on every render.
 const SECTION_KEY = {
   system: "system", power_panel: "power", weather: "weather",
@@ -55,9 +55,9 @@ function ClarifyPrompt({ request, onRespond }) {
   const submit = () => onRespond(request.id, answer.trim());
   return (
     <div className="perm-overlay">
-      <div className="perm-dialog perm-dialog--ask" role="alertdialog" aria-modal="true" aria-label="JARVIS needs your input">
+      <div className="perm-dialog perm-dialog--ask" role="alertdialog" aria-modal="true" aria-label="Karim needs your input">
         <div className="perm-icon"><Icon name="caps" size={34} stroke={1.4} /></div>
-        <div className="perm-kicker">JARVIS has a question</div>
+        <div className="perm-kicker">Karim has a question</div>
         <div className="perm-desc">{request.question}</div>
         <input
           className="clarify-input"
@@ -94,6 +94,16 @@ export default function App() {
     sendVoiceClip, voiceResult,
     sendScreen, setAlwaysOnMode, setConversationModeOn, wsSend, gestureAction,
   } = useWebSocket();
+  // Never park on the boot screen: if the backend has not connected within
+  // ~45s of launch, the app drops into local mode BY ITSELF. The WebSocket
+  // keeps retrying underneath, so the moment the backend is up the app flips
+  // to full mode on its own - no button choice, no reload.
+  const bootConnected = (isConnected && typeof sysInfo.needs_setup === "boolean") || exploring;
+  useEffect(() => {
+    if (bootConnected) return undefined;
+    const t = setTimeout(exploreLocal, 45000);
+    return () => clearTimeout(t);
+  }, [bootConnected, exploreLocal]);
   const kui = useKarimUi();
   // Fullscreen from the live config (no reinstall to change it).
   useEffect(() => {
@@ -140,7 +150,7 @@ export default function App() {
     }
   }, [kui.alwaysListen, isConnected, alwaysOn, setAlwaysOnMode]);
 
-  // App owns the overlay state so JARVIS can drive them via ui_action too.
+  // App owns the overlay state so Karim can drive them via ui_action too.
   const [chatOpen, setChatOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [handsFreeOpen, setHandsFreeOpen] = useState(false);
@@ -177,12 +187,12 @@ export default function App() {
     ready:status==="idle" && !agentTasks.some((task)=>task.status==="running"),
     armControl:()=>runAction({type:"computer",do:"arm"}),
     availability: {
-      pc: { ready: Boolean(isConnected && controlState.armed), detail: controlState.armed ? "PC controls are armed. Keep JARVIS visible beside your presentation." : isConnected ?
-        "Enable PC controls, then keep JARVIS visible beside your presentation." : "Connect JARVIS to its local backend first.",
+      pc: { ready: Boolean(isConnected && controlState.armed), detail: controlState.armed ? "PC controls are armed. Keep Karim visible beside your presentation." : isConnected ?
+        "Enable PC controls, then keep Karim visible beside your presentation." : "Connect Karim to its local backend first.",
         setupLabel: "Enable PC controls", setup: () => runAction({type:"computer",do:"arm"}) },
-      tv: { ready: isConnected ? undefined : false, detail: "Pair your TV in Devices. Keep JARVIS visible while using gestures.",
+      tv: { ready: isConnected ? undefined : false, detail: "Pair your TV in Devices. Keep Karim visible while using gestures.",
         setupLabel: "Open Devices", setup: () => openSettings("devices") },
-      media: { ready: isConnected, detail: isConnected ? "Controls music playing on this PC." : "Start the JARVIS backend to control music." },
+      media: { ready: isConnected, detail: isConnected ? "Controls music playing on this PC." : "Start the Karim backend to control music." },
     },
   }),[triggerListen,pttStart,finishListen,stopSpeech,gestureAction,screen,sendScreen,memory,runRoutine,status,agentTasks,runAction,isConnected,openSettings,controlState.armed]);
   const gestures=useGestureModes({
@@ -217,7 +227,7 @@ export default function App() {
   }, [openSettings, showSettings, paletteOpen, blocking, customizeOpen, activityOpen, memoryOpen,
       powerOpen, chatOpen, skillsOpen, capsOpen, cameraOpen]);
 
-  // Effective HUD config: the base preset recolored by the user/JARVIS screen
+  // Effective HUD config: the base preset recolored by the user/Karim screen
   // settings. Memoized so it keeps a stable identity across the many re-renders
   // driven by the websocket hot path (telemetry ~1.5s, stream_delta many/sec) —
   // otherwise a fresh object every render cascades new props through the whole
@@ -277,7 +287,7 @@ export default function App() {
   // ── Global Ctrl+Space (registered in Rust) → push-to-talk ───────────────────
   // Hold to talk: pressing emits "ptt-start" (begin recording, ignore silence),
   // releasing emits "ptt-stop" (finish + transcribe what was said). Works even
-  // when JARVIS is in the background. "trigger-listen" is kept as a back-compat
+  // when Karim is in the background. "trigger-listen" is kept as a back-compat
   // single-shot (tap-to-listen) in case an older binary emits it.
   useEffect(() => {
     const unlisteners = [];
@@ -297,7 +307,7 @@ export default function App() {
     };
   }, [pttStart, finishListen, triggerListen]);
 
-  // ── Bring JARVIS to the front when it needs your approval ───────────────────
+  // ── Bring Karim to the front when it needs your approval ───────────────────
   // FALLBACK only: the floating overlay pill now shows the Approve/Deny card
   // wherever the user is, so the main window doesn't need to steal focus. Only
   // when the overlay is disabled in Settings do we surface this window instead
@@ -329,7 +339,7 @@ export default function App() {
     syncAuxiliaryWindow("overlay", voiceOverlayOpen);
   }, [voiceOverlayOpen]);
 
-  // ── "JARVIS CONTROLLING" overlay (shown during desktop computer control) ────
+  // ── "Karim CONTROLLING" overlay (shown during desktop computer control) ────
   // Driven from the main window (a hidden window can't reliably show itself).
   const computerTaskRunning = (agentTasks || []).some((t) => t.kind === "computer" && t.status === "running");
   const controlOverlayActive = !!controlState.armed || computerTaskRunning;
@@ -364,7 +374,7 @@ export default function App() {
     }
   }, [isConnected, sendLocation]);
 
-  // ── JARVIS controlling its own interface (ui_action events) ────────────────
+  // ── Karim controlling its own interface (ui_action events) ────────────────
   useEffect(() => {
     if (!uiCommand) return;
     const cmd = uiCommand.cmd;
@@ -425,7 +435,7 @@ export default function App() {
   }, [sysInfo.agent_mode, sendConfig, notify]);
   const pickAgent = useCallback((id) => {
     sendConfig({ agent_mode: true, active_agent: id });
-    notify(id === "auto" ? "Auto: JARVIS picks the agents" : `${agentPick(id).name} agent: your requests go to it`);
+    notify(id === "auto" ? "Auto: Karim picks the agents" : `${agentPick(id).name} agent: your requests go to it`);
   }, [sendConfig, notify]);
 
   // ── Command palette entries ────────────────────────────────────────────────
@@ -439,10 +449,10 @@ export default function App() {
       cmd("chat", "Panels", "Open conversation", "chat", () => setChatOpen(true), { keywords: "chat talk messages log" }),
       cmd("new-chat", "Panels", "New conversation", "plus", () => { newConversation(); setChatOpen(true); },
         { keywords: "chat reset clear fresh" }),
-      cmd("memory", "Panels", "Memory — what JARVIS knows", "memory", () => setMemoryOpen(true),
+      cmd("memory", "Panels", "Memory — what Karim knows", "memory", () => setMemoryOpen(true),
         { keywords: "facts routines playbooks remember forget saved chats" }),
       cmd("skills", "Panels", "Skills", "skills", () => setSkillsOpen(true), { keywords: "record qr screenshot folders" }),
-      cmd("caps", "Panels", "What can JARVIS do?", "caps", () => setCapsOpen(true), { keywords: "capabilities help features" }),
+      cmd("caps", "Panels", "What can Karim do?", "caps", () => setCapsOpen(true), { keywords: "capabilities help features" }),
       cmd("activity", "Panels", "Agent activity", "activity", () => setActivityOpen(true),
         { keywords: "autopilot steps screenshots tasks", state: running ? "Running" : null }),
       cmd("power", "Panels", "Power options", "power", () => setPowerOpen(true), { keywords: "shutdown restart sleep lock" }),
@@ -454,7 +464,7 @@ export default function App() {
         toggleAgentMode,
         { keywords: "agents agent mode simple mode coordinator browser desktop specialist plan", state: sysInfo.agent_mode ? "Agents" : null }),
       ...AGENT_PICKS.map((a) => cmd(`agent-${a.id}`, "Assistant",
-        a.id === "auto" ? "Agents: let JARVIS pick (Auto)" : `Agents: use the ${a.name} agent`, "route",
+        a.id === "auto" ? "Agents: let Karim pick (Auto)" : `Agents: use the ${a.name} agent`, "route",
         () => pickAgent(a.id),
         { keywords: `agent ${a.name} @${a.handle} ${a.hint}`,
           state: sysInfo.agent_mode && (sysInfo.active_agent || "auto") === a.id ? "On" : null })),
@@ -465,7 +475,7 @@ export default function App() {
 
       cmd("listen", "Voice", "Start listening", "mic", triggerListen, { keywords: "talk speak microphone", keys: ["Ctrl", "Space"] }),
       cmd("stop", "Voice", "Stop speaking", "stop", stopSpeech, { keywords: "silence quiet interrupt" }),
-      cmd("mute", "Voice", muted ? "Unmute JARVIS" : "Mute JARVIS (text only)", muted ? "volume" : "mute",
+      cmd("mute", "Voice", muted ? "Unmute Karim" : "Mute Karim (text only)", muted ? "volume" : "mute",
         () => setMute(!muted), { keywords: "sound silence voice", state: muted ? "Muted" : null }),
       cmd("always-on", "Voice", alwaysOn ? "Turn off always-on listening" : "Turn on always-on listening", "wake",
         () => setAlwaysOnMode(!alwaysOn), { keywords: "wake word continuous hands free", state: alwaysOn ? "On" : null }),
@@ -476,7 +486,7 @@ export default function App() {
       cmd("camera", "Tools", "Camera text & translation", "camera", () => setCameraOpen(true),
         { keywords: "camera webcam optic ocr read translate text" }),
       rec("audio", "audio"), rec("video", "webcam"), rec("screen", "screen"),
-      ...(browserState.available ? [cmd("browser", "Tools", browserState.open ? "Close JARVIS's browser" : "Open JARVIS's browser",
+      ...(browserState.available ? [cmd("browser", "Tools", browserState.open ? "Close Karim's browser" : "Open Karim's browser",
         "globe", () => setBrowserOpen(!browserState.open), { keywords: "web chromium", state: browserState.open ? "Open" : null })] : []),
       cmd("lock", "Tools", "Lock the screen", "lock", () => runAction({ type: "power", command: "lock" }), { keywords: "power away" }),
 
@@ -500,7 +510,7 @@ export default function App() {
   const toolbar = (
     <div className="tb" role="toolbar" aria-label="Quick controls">
       <div className="tb-group" role="group" aria-label="Voice">
-        {/* Tap-to-cut: stop whatever JARVIS is saying right now (only while speaking) */}
+        {/* Tap-to-cut: stop whatever Karim is saying right now (only while speaking) */}
         {status === "speaking" && (
           <button className="hud-fixed-btn hud-fixed-btn--silence" data-tip="Stop speaking now"
                   aria-label="Stop speaking now" onClick={stopSpeech}>
@@ -510,8 +520,8 @@ export default function App() {
         {/* Persistent mute toggle: keeps speech off (text still shows) until untoggled */}
         <button
           className={`hud-fixed-btn ${muted ? "hud-fixed-btn--muted" : ""}`}
-          data-tip={muted ? "Muted — replies show as text. Click to unmute" : "Mute JARVIS (text only)"}
-          aria-label={muted ? "Unmute JARVIS" : "Mute JARVIS"}
+          data-tip={muted ? "Muted — replies show as text. Click to unmute" : "Mute Karim (text only)"}
+          aria-label={muted ? "Unmute Karim" : "Mute Karim"}
           aria-pressed={muted}
           onClick={() => setMute(!muted)}
         >
@@ -541,19 +551,19 @@ export default function App() {
         </button>
       </div>
       <div className="tb-group" role="group" aria-label="Agents">
-        {/* JARVIS's own web browser: open / close */}
+        {/* Karim's own web browser: open / close */}
         {browserState.available && (
           <button
             className={`hud-fixed-btn ${browserState.open ? "hud-fixed-btn--armed" : ""}`}
-            data-tip={browserState.open ? "JARVIS's browser is open — click to close it" : "Open JARVIS's web browser"}
-            aria-label="JARVIS's web browser"
+            data-tip={browserState.open ? "Karim's browser is open — click to close it" : "Open Karim's web browser"}
+            aria-label="Karim's web browser"
             aria-pressed={browserState.open}
             onClick={() => setBrowserOpen(!browserState.open)}
           >
             <Icon name="globe" />
           </button>
         )}
-        {/* Agent Activity — JARVIS's autopilot steps + the screenshots it saw */}
+        {/* Agent Activity — Karim's autopilot steps + the screenshots it saw */}
         <button
           className={`hud-fixed-btn ${running ? "hud-fixed-btn--busy" : ""}`}
           data-tip={running ? "A task is running — see its steps" : "Agent activity: steps and screenshots"}
@@ -651,13 +661,13 @@ export default function App() {
           {browserState.open && (
             <div className="hud-armed-banner">
               <span className="hud-armed-dot" />
-              <span><Icon name="globe" size={15} /> JARVIS&apos;s browser{browserState.title || browserState.url ? `: ${browserState.title || browserState.url}` : " is open"}</span>
+              <span><Icon name="globe" size={15} /> Karim&apos;s browser{browserState.title || browserState.url ? `: ${browserState.title || browserState.url}` : " is open"}</span>
               <button className="hud-armed-disarm" onClick={() => setBrowserOpen(false)}>Close</button>
             </div>
           )}
           {!isConnected && !exploring && (
             <div className="hud-offline">
-              <Icon name="warning" size={15} /> Can&apos;t reach JARVIS — start <code>python main.py</code> in <code>jarvis-studio-backend/</code>
+              <Icon name="warning" size={15} /> Can&apos;t reach Karim — start <code>python main.py</code> in <code>jarvis-studio-backend/</code>
             </div>
           )}
         </div>
@@ -762,7 +772,7 @@ export default function App() {
             <div className="perm-icon"><Icon name="warning" size={34} stroke={1.4} /></div>
             <div className="perm-kicker">Your approval is needed</div>
             <div className="perm-desc">
-              JARVIS wants to <strong>{permissionRequest.description}</strong>.
+              Karim wants to <strong>{permissionRequest.description}</strong>.
             </div>
             <div className="perm-sub">This action needs your explicit approval.</div>
             <div className="perm-actions">

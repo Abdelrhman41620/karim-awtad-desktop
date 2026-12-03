@@ -1,7 +1,7 @@
 // Customize.jsx — edit the home screen: its look (a theme preset, then colours, font,
 // cards, centrepiece, gauges, corners, glow, background) and its layout (density,
 // which cards show, and where — drag them). Sends partial screen-config patches; the
-// backend checks and persists them and broadcasts the full new config back, so JARVIS
+// backend checks and persists them and broadcasts the full new config back, so Karim
 // and the user edit the same live state. Mirrors the named themes in actions/__init__.py.
 
 import { useState, useEffect, useRef } from "react";
@@ -138,7 +138,7 @@ export default function Customize({ screen, onClose, onPatch }) {
       onPatch({ import_preset: { ...t, name: t.name || file.name.replace(/(\.jarvis-theme)?\.json$/i, "") } });
       setError("");
     } catch {
-      setError("That file isn't a JARVIS theme.");
+      setError("That file isn't a Karim theme.");
     }
   };
 
@@ -149,7 +149,7 @@ export default function Customize({ screen, onClose, onPatch }) {
         <div className="cz-hd">
           <div>
             <h2>Customize</h2>
-            <p>Changes apply live. You can also just tell JARVIS — “make the screen amber”, or “make my home screen look like a submarine sonar”.</p>
+            <p>Changes apply live. You can also just tell Karim — “make the screen amber”, or “make my home screen look like a submarine sonar”.</p>
           </div>
           <button className="x-btn" onClick={onClose} aria-label="Close"><Icon name="close" size={16} /></button>
         </div>

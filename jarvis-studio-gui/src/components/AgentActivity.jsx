@@ -1,6 +1,6 @@
-// AgentActivity.jsx — a dockable panel showing what JARVIS's autopilot actually
+// AgentActivity.jsx — a dockable panel showing what Karim's autopilot actually
 // did: every step it took and the page screenshots it saw, newest task first,
-// click a thumbnail to enlarge. This is AUDITABILITY, not control: JARVIS still
+// click a thumbnail to enlarge. This is AUDITABILITY, not control: Karim still
 // asks before anything destructive (see the footer). Fed by the agent_* websocket
 // events accumulated in useWebSocket (`agentTasks`).
 
@@ -74,7 +74,7 @@ export default function AgentActivity({ tasks, onClose, onClear }) {
           <div className="activity-empty">
             <Icon name="activity" size={28} />
             <div>
-              When JARVIS drives a browser or desktop task, every step it takes — and the
+              When Karim drives a browser or desktop task, every step it takes — and the
               screenshots it sees of the page — will appear here.
             </div>
           </div>
@@ -137,7 +137,7 @@ export default function AgentActivity({ tasks, onClose, onClear }) {
 
         <div className="activity-foot">
           <Icon name="lock" size={13} />
-          JARVIS still pauses for your approval before anything destructive — these are
+          Karim still pauses for your approval before anything destructive — these are
           read-only records of what it did and saw, never a way to bypass that.
         </div>
       </div>

@@ -9,7 +9,7 @@ import { Card, Row, Switch, Guide, Note, ConfirmButton, ChipList, AddField } fro
 /**
  * Free-tier route health (backend: llm/quota.py, surfaced via get_sysinfo).
  *
- * JARVIS benches a model+key after a rate limit and routes around it, which is what
+ * Karim benches a model+key after a rate limit and routes around it, which is what
  * keeps the free tier usable. Without this that's invisible: "I've used up the free
  * quota, back in about 4 minutes" is unverifiable, and a route benched for a day off
  * one bad window only clears as a side effect of re-saving keys. Read-only but for
@@ -55,7 +55,7 @@ function QuotaSection({ sysInfo, onSave }) {
         </div>
       )}
       <Guide summary="What is a route?">
-        A route is one model on one key. After a rate limit JARVIS benches it and uses the
+        A route is one model on one key. After a rate limit Karim benches it and uses the
         next one instead of failing — clearing is only needed if you&apos;ve fixed the cause.
       </Guide>
     </Card>
@@ -119,7 +119,7 @@ function RemotePairingSection({ devicePairing, devices, onCreatePairing,
         )}
         {qr ? (
           <div className="qr-block">
-            <img className="qr-img" src={qr} alt="JARVIS pairing QR code" />
+            <img className="qr-img" src={qr} alt="Karim pairing QR code" />
             <div className="qr-meta">
               <span>On the phone&apos;s <b>Remote PC</b> screen, scan the code, then type this PIN once:</span>
               {pin && <span className="qr-pin" aria-label={`PIN ${pin.split("").join(" ")}`}>{pin}</span>}
@@ -163,9 +163,9 @@ function RemotePairingSection({ devicePairing, devices, onCreatePairing,
   </>);
 }
 
-// WhatsApp channel (backend whatsapp_channel.py): JARVIS as a linked device of the user's
+// WhatsApp channel (backend whatsapp_channel.py): Karim as a linked device of the user's
 // WhatsApp, by QR. Commands come from the account's own "Message yourself" chat or from
-// numbers listed here, starting with "Jarvis" or replying to JARVIS; replies and approvals
+// numbers listed here, starting with "Jarvis" or replying to Karim; replies and approvals
 // go back there.
 const WA_STATUS = {
   off: ["Off", "off"],
@@ -177,7 +177,7 @@ const WA_STATUS = {
 };
 
 /**
- * MCP servers (backend: mcp_client.py). Each server's tools become JARVIS tools; a
+ * MCP servers (backend: mcp_client.py). Each server's tools become Karim tools; a
  * call that changes something is asked about first unless the server is trusted.
  * Secret values (env vars, headers) are write-only here: the backend never sends
  * them back, and leaving one blank keeps what's saved.
@@ -235,7 +235,7 @@ function McpServer({ srv, send, onMcp }) {
           )}
         </div>
       )}
-      <Row label title="Enabled" desc="Off stops the server and hides its tools from JARVIS.">
+      <Row label title="Enabled" desc="Off stops the server and hides its tools from Karim.">
         <Switch checked={!srv.disabled} label={`${srv.name} enabled`}
                 onChange={(on) => send(srv, { disabled: !on })} />
       </Row>
@@ -278,14 +278,14 @@ function McpSection({ mcpState, onMcp }) {
   return (<>
     {!st.available && (
       <Note tone="warn">
-        MCP needs the <b>mcp</b> Python package: <code>pip install mcp</code>, then restart JARVIS.
+        MCP needs the <b>mcp</b> Python package: <code>pip install mcp</code>, then restart Karim.
       </Note>
     )}
     {(st.servers || []).map((srv) => <McpServer key={srv.name} srv={srv} send={send} onMcp={onMcp} />)}
     {(st.servers || []).length === 0 && st.available && (
       <div className="sx-empty">
         <Icon name="plug" size={22} />
-        <div>No MCP servers yet. Add one below and its tools become JARVIS tools.</div>
+        <div>No MCP servers yet. Add one below and its tools become Karim tools.</div>
       </div>
     )}
 
@@ -392,7 +392,7 @@ function ConnectorForm({ c, onSend, pending, setPending }) {
 }
 
 // Settings ▸ Connectors ▸ Chrome: browser tasks in the user's own signed-in Chrome,
-// through the JARVIS extension (backend actions/chrome_relay.py; status rides on
+// through the Karim extension (backend actions/chrome_relay.py; status rides on
 // connectors.state).
 function ChromeCard({ chrome, onSend, onSave }) {
   const c = chrome || {};
@@ -400,10 +400,10 @@ function ChromeCard({ chrome, onSend, onSave }) {
   const copy = () => navigator.clipboard?.writeText(c.folder || "").then(() => setCopied(true)).catch(() => {});
   return (
     <Card title="Chrome"
-          sub="Browser tasks run in your own Chrome, where you're signed in. JARVIS opens its own tabs there, in a “JARVIS” group, and never touches yours.">
+          sub="Browser tasks run in your own Chrome, where you're signed in. Karim opens its own tabs there, in a “Karim” group, and never touches yours.">
       <Row title={c.connected ? "Connected" : c.installed ? "Added, but not connected right now" : "Not added yet"}
-           desc={c.error || (c.connected ? "The JARVIS extension is talking to JARVIS."
-             : "Until it is, browser tasks use JARVIS's own browser. Chrome must be open for it to connect.")}>
+           desc={c.error || (c.connected ? "The Karim extension is talking to Karim."
+             : "Until it is, browser tasks use Karim's own browser. Chrome must be open for it to connect.")}>
         <button className="btn btn--sm" onClick={() => onSend && onSend("connectors.state")}>Check again</button>
       </Row>
       <div className="sx-card-body">
@@ -411,7 +411,7 @@ function ChromeCard({ chrome, onSend, onSave }) {
           <ol>
             <li>In Chrome, open <code>chrome://extensions</code> and turn on <b>Developer mode</b> (top right).</li>
             <li>Click <b>Load unpacked</b> and choose the folder below.</li>
-            <li>The JARVIS icon shows <b>ON</b> once it's connected. While JARVIS works in a tab, Chrome shows a
+            <li>The Karim icon shows <b>ON</b> once it's connected. While Karim works in a tab, Chrome shows a
               “started debugging this browser” bar — <b>Cancel</b> on it takes the tab back at once.</li>
           </ol>
         </Guide>
@@ -441,7 +441,7 @@ function ConnectorsSection({ connState, onSend }) {
     {!st.mcp_available && (
       <Note tone="warn">
         Connectors other than email run as MCP servers, which need the <b>mcp</b> Python package:
-        <code> pip install mcp</code>, then restart JARVIS.
+        <code> pip install mcp</code>, then restart Karim.
       </Note>
     )}
     <div className="conn-grid">
@@ -486,7 +486,7 @@ function ConnectorsSection({ connState, onSend }) {
     <div className="sx-card-body sx-inline">
       <Note>
         A connected app&apos;s tools that change something (a new issue, a light) ask you first, unless
-        you trust it under MCP Servers. JARVIS reads email and writes drafts, but never sends one.
+        you trust it under MCP Servers. Karim reads email and writes drafts, but never sends one.
         Anything else with an MCP server can be added under MCP Servers.
       </Note>
     </div>
@@ -515,10 +515,10 @@ function WhatsAppSection({ waState, onWhatsApp }) {
 
   return (
     <Card title="WhatsApp" status={<span className={`tag tag--${tone}`}>{label}</span>}
-          sub={<>Message JARVIS from anywhere: write to yourself in WhatsApp&apos;s <b>Message yourself</b> chat,
+          sub={<>Message Karim from anywhere: write to yourself in WhatsApp&apos;s <b>Message yourself</b> chat,
             starting with its name — “Jarvis, what&apos;s on my agenda?”</>}>
       <Row label title="Use WhatsApp"
-           desc={st.status === "connected" && st.number ? `Linked as +${st.number}.` : "Links JARVIS like WhatsApp Web."}>
+           desc={st.status === "connected" && st.number ? `Linked as +${st.number}.` : "Links Karim like WhatsApp Web."}>
         <Switch checked={!!st.enabled} label="Use WhatsApp" onChange={(on) => set({ enabled: on })} />
       </Row>
       {(st.error || qr) && (
@@ -535,7 +535,7 @@ function WhatsAppSection({ waState, onWhatsApp }) {
           )}
         </div>
       )}
-      <Row stack title="Other numbers that may command JARVIS"
+      <Row stack title="Other numbers that may command Karim"
            desc="Optional — e.g. your own number if Karim is linked to a second one. Everyone else, and every group, is ignored.">
         <form className="field-row" onSubmit={(e) => { e.preventDefault(); set({ allow: allowText }); setAllow(null); }}>
           <input type="text" className="field field--mono" placeholder="+91 98765 43210, …" value={allowText}
@@ -548,7 +548,7 @@ function WhatsAppSection({ waState, onWhatsApp }) {
           Replies come back in that chat and the PC stays quiet. Anything beyond a lookup asks you there
           first (reply yes or no), because nobody may be at the PC to see it. Voice notes work, and a photo
           or document with a “Jarvis, …” caption comes with the command. Messages that don&apos;t start with
-          “Jarvis” are left alone, unless they reply to one of JARVIS&apos;s.
+          “Jarvis” are left alone, unless they reply to one of Karim&apos;s.
         </span>
       </Guide>
       <div className="sx-card-body">
@@ -559,7 +559,7 @@ function WhatsAppSection({ waState, onWhatsApp }) {
         </Note>
       </div>
       {(st.status === "connected" || st.number) && (
-        <Row title="Unlink this WhatsApp" desc="Signs JARVIS out of the linked device and forgets it.">
+        <Row title="Unlink this WhatsApp" desc="Signs Karim out of the linked device and forgets it.">
           <ConfirmButton onConfirm={() => onWhatsApp && onWhatsApp("whatsapp.unlink")}>Unlink</ConfirmButton>
         </Row>
       )}
@@ -626,7 +626,7 @@ function TvSection({ tvState, onTv }) {
         <span>
           A second router in router mode gives its Wi-Fi its own network, and the TV can&apos;t be reached
           across it. Set that router to <b>Access Point</b> mode, or install Tailscale on the TV and add its
-          100.x address after a comma (192.168.1.50, 100.64.1.2): JARVIS uses whichever answers.
+          100.x address after a comma (192.168.1.50, 100.64.1.2): Karim uses whichever answers.
         </span>
       </Guide>
     </Card>
@@ -637,7 +637,7 @@ function TvSection({ tvState, onTv }) {
             sub="Wake-on-LAN. Works only when this PC is on the same network as the TV.">
         <Row stack title="TV network card (MAC address)"
              desc={config.mac
-               ? <>JARVIS wakes the TV through <b>{config.mac}</b>.</>
+               ? <>Karim wakes the TV through <b>{config.mac}</b>.</>
                : "Learned the next time the TV answers — or type it (on the TV: Settings → Network → About)."}>
           <form className="field-row" onSubmit={saveMac}>
             <input type="text" className="field field--mono" placeholder="12:34:56:78:9A:BC" value={mac}
@@ -714,7 +714,7 @@ function RoutingSection({ sysInfo, onRerank }) {
           status={r.in_progress ? <span className="tag tag--busy">Ranking…</span>
             : models.length ? <span className="tag tag--plain tag--off">{models.length} models</span> : null}
           sub={models.length === 0 && !r.in_progress
-            ? "Not ranked yet — JARVIS ranks your models automatically once it can see them. Until then it uses its built-in Gemini/Groq tiers."
+            ? "Not ranked yet — Karim ranks your models automatically once it can see them. Until then it uses its built-in Gemini/Groq tiers."
             : <>Scores are the Artificial Analysis Intelligence Index ({r.catalog || "benchmark"} snapshot)
               for {c.benchmark || 0} of your {models.length} models
               {c.llm ? <>; {c.llm} newer model{c.llm === 1 ? "" : "s"} estimated by <b>{r.estimated_by || "an LLM"}</b> with Google Search</> : null}
@@ -783,7 +783,7 @@ const TTS_OPTS = [
   { value: "gemini",     label: "Gemini voice (Puck) — natural, online",
     desc: "Gemini text-to-speech with the Puck voice. Uses your Gemini API key (free tier available). Falls back to Piper when offline or out of quota." },
   { value: "piper",      label: "Piper — offline neural, British",
-    desc: "Free, unlimited and private. The voice model (~60 MB) downloads the first time JARVIS speaks." },
+    desc: "Free, unlimited and private. The voice model (~60 MB) downloads the first time Karim speaks." },
   { value: "elevenlabs", label: "ElevenLabs — premium cloud",
     desc: "The most natural voice, but the free tier is ~10k characters a month — best kept for special use." },
   { value: "chirp",      label: "Google Chirp 3 HD — premium British",
@@ -879,7 +879,7 @@ const PROVIDER_MODES = [
 // finds pairing, etc. Section labels are what the README and the backend's spoken
 // hints call them ("Settings → Devices → TV"), so keep them in step.
 const SECTIONS = [
-  { id: "ai", label: "Intelligence", icon: "spark", desc: "Where JARVIS thinks, and with which model.",
+  { id: "ai", label: "Intelligence", icon: "spark", desc: "Where Karim thinks, and with which model.",
     words: "provider model llm vertex gemini offline ollama auto image" },
   { id: "keys", label: "API Keys", icon: "key", desc: "Credentials for model providers and services. Stored on this PC only.",
     words: "api keys groq gemini nvidia openrouter mistral claude anthropic openai gpt grok xai meta llama elevenlabs maps tavily web search credentials" },
@@ -887,13 +887,13 @@ const SECTIONS = [
     words: "smart routing rank tiers quota rate limit benched free" },
   { id: "autopilot", label: "Autopilot", icon: "cursor", desc: "Agent mode, and the operator that drives the browser and desktop for multi-step tasks.",
     words: "autopilot browser desktop operator reasoning vision screenshot agent mode agents simple mode coordinator plan specialist" },
-  { id: "voice", label: "Voice", icon: "volume", desc: "How JARVIS sounds, wakes up and speaks up on its own.",
+  { id: "voice", label: "Voice", icon: "volume", desc: "How Karim sounds, wakes up and speaks up on its own.",
     words: "voice speech transcription stt whisper groq microphone tts piper elevenlabs chirp wake word alerts heartbeat checklist digest nightly proactive" },
-  { id: "gestures", label: "Gestures", icon: "camera", desc: "Control JARVIS with your hands. Try a pose, practice and choose its action.",
+  { id: "gestures", label: "Gestures", icon: "camera", desc: "Control Karim with your hands. Try a pose, practice and choose its action.",
     words: "hand gesture camera practice motion hands free recognition poses" },
   { id: "interface", label: "Interface", icon: "layout", desc: "The floating pill, the home screen and keyboard shortcuts.",
     words: "overlay pill floating interface apps hide keyboard shortcuts customize theme" },
-  { id: "files", label: "Files & Location", icon: "folder", desc: "Where JARVIS saves things, what it may read, and where you are.",
+  { id: "files", label: "Files & Location", icon: "folder", desc: "Where Karim saves things, what it may read, and where you are.",
     words: "storage folder directories files read location weather pin skills terminal" },
   { id: "devices", label: "Devices", icon: "phone", desc: "Your phone, Android TV and WhatsApp.",
     words: "phone remote pairing qr pin passkey password task tailscale devices mobile tv television android adb netflix whatsapp message chat wake lan" },
@@ -901,7 +901,7 @@ const SECTIONS = [
     words: "connectors connect gmail email mail inbox imap app password github notion google calendar todoist home assistant brave search zapier slack folders integrations apps" },
   { id: "mcp", label: "MCP Servers", icon: "plug", desc: "Extra tools from Model Context Protocol servers.",
     words: "mcp model context protocol servers tools plugins integrations connectors github notion" },
-  { id: "system", label: "System", icon: "wrench", desc: "Resources and the components JARVIS ships with.",
+  { id: "system", label: "System", icon: "wrench", desc: "Resources and the components Karim ships with.",
     words: "system ram resources repair components" },
 ];
 // Settings ▸ Autopilot: simple mode (one chat model, as always) or agent mode (agents.py).
@@ -1120,7 +1120,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
 
           <div className="sx-body" key={current.id}>
             {current.id === "ai" && (<>
-              <Card title="Provider" sub="Choose where JARVIS's language model runs.">
+              <Card title="Provider" sub="Choose where Karim's language model runs.">
                 <div className="sx-card-body">
                   <div className="opt-grid" role="radiogroup" aria-label="Provider">
                     {PROVIDER_MODES.map((p) => {
@@ -1217,7 +1217,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
                   )}
                   <div className="sx-row-d">
                     Image generation uses Gemini 2.5 Flash image with any model here — just ask
-                    JARVIS to “make an image of…” (needs Gemini access).
+                    Karim to “make an image of…” (needs Gemini access).
                   </div>
                 </div>
               </Card>
@@ -1227,7 +1227,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
               <Note>
                 Stored locally in app data, outside the project folder, and never shown again after saving.
                 Leave a field blank to keep its key. Free-tier limits are per key, so paste several (one per
-                line) and JARVIS rotates through them instead of stopping at a rate limit.
+                line) and Karim rotates through them instead of stopping at a rate limit.
               </Note>
               {LLM_PROVIDERS.some((p) => p.tag === "paid" && sysInfo[p.has]) && model === "auto" && (
                 <Note tone="warn">
@@ -1307,7 +1307,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
                   <Switch checked={sysAlerts} onChange={setSysAlerts} label="Spoken system alerts" />
                 </Row>
                 <Row label title="Heartbeat check-ins"
-                     desc={<>Every so often JARVIS reads your checklist (<code>HEARTBEAT.md</code>) against the time,
+                     desc={<>Every so often Karim reads your checklist (<code>HEARTBEAT.md</code>) against the time,
                        agenda, battery, CPU and weather, and speaks only when something on it needs you.
                        {sysInfo.heartbeat?.enabled && !sysInfo.heartbeat?.has_items &&
                          " Your checklist is empty, so nothing runs yet."}</>}>
@@ -1331,7 +1331,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
                   </button>
                 </Row>
                 <Row title="Nightly memory digest"
-                     desc="After 3 am JARVIS reads what you said to it that day — only your own words — and saves up to five new facts to Memory, plus a short journal note. One model call a night."
+                     desc="After 3 am Karim reads what you said to it that day — only your own words — and saves up to five new facts to Memory, plus a short journal note. One model call a night."
                      extra={sysInfo.digest?.learned?.length > 0 && (
                        <div className="chips">
                          <span className="sx-row-d sx-inline">Lately learned</span>
@@ -1346,10 +1346,10 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
             </>)}
 
             {current.id === "autopilot" && (<>
-              <Card title="How JARVIS works"
+              <Card title="How Karim works"
                     sub="Agent mode hands each request to a specialist, and lets them hand each other what they found.">
                 <div className="sx-card-body">
-                  <div className="opt-grid opt-grid--2" role="radiogroup" aria-label="How JARVIS works">
+                  <div className="opt-grid opt-grid--2" role="radiogroup" aria-label="How Karim works">
                     {AGENT_MODES.map((m) => (
                       <button key={m.id} type="button" role="radio" aria-checked={agentMode === m.on}
                               className={`opt${agentMode === m.on ? " is-on" : ""}`}
@@ -1431,7 +1431,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
 
             {current.id === "files" && (<>
               <Card title="Storage location"
-                    sub={<>Everything JARVIS creates — images, QR codes, screenshots, recordings, PDFs — is saved here,
+                    sub={<>Everything Karim creates — images, QR codes, screenshots, recordings, PDFs — is saved here,
                       in <code>images/</code>, <code>recordings/</code> and <code>documents/</code>.</>}>
                 <div className="sx-card-body">
                   <input type="text" className="field field--mono" value={storageDir} aria-label="Storage location"
@@ -1442,7 +1442,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
               <Card title="Skill files"
                     status={sysInfo.skills_count
                       ? <span className="tag tag--plain tag--off">{sysInfo.skills_count} found</span> : null}
-                    sub="Teach JARVIS a procedure by writing it down as a Markdown file in the skills/ folder."
+                    sub="Teach Karim a procedure by writing it down as a Markdown file in the skills/ folder."
                     actions={(
                       <button className="btn btn--sm" onClick={() => onSave({ skills_open: true })}>
                         <Icon name="folder" size={14} />Open skills folder
@@ -1451,7 +1451,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
                 <Guide summary="How skill files work">
                   <span>
                     Put a <code>name:</code> and <code>description:</code> at the top (OpenClaw-style <code>SKILL.md</code>
-                    folders work too). JARVIS sees only the names and descriptions, and reads a skill in full when a
+                    folders work too). Karim sees only the names and descriptions, and reads a skill in full when a
                     request needs it, so long notes cost nothing until they&apos;re used.
                   </span>
                 </Guide>
@@ -1459,11 +1459,11 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
 
               <Card title="Read-only Terminal — allowed folders"
                     status={<span className="tag tag--ok tag--plain">Read-only</span>}
-                    sub={<>JARVIS may <b>list</b> these folders and <b>read</b> files inside them — every file read asks
+                    sub={<>Karim may <b>list</b> these folders and <b>read</b> files inside them — every file read asks
                       for your approval. It can never run, write, move, or delete anything.</>}>
                 <div className="sx-card-body">
                   <ChipList items={dirs} onRemove={(d) => setDirs(dirs.filter((x) => x !== d))}
-                            empty="No folders approved — JARVIS can't see any files yet." removeLabel="Disallow" />
+                            empty="No folders approved — Karim can't see any files yet." removeLabel="Disallow" />
                   <AddField placeholder="C:\Users\you\Documents" button="Allow" onAdd={addDir} label="Folder to allow" />
                 </div>
               </Card>
@@ -1515,7 +1515,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
               </Card>
               <Card title="Runtime components">
                 <Row title="Repair components"
-                     desc="The browser engine, offline speech model and neural voice ship with JARVIS. If a feature says it “needs setup”, re-fetch what's missing — progress shows on the main screen.">
+                     desc="The browser engine, offline speech model and neural voice ship with Karim. If a feature says it “needs setup”, re-fetch what's missing — progress shows on the main screen.">
                   <button className="btn" onClick={() => { if (onRepairSetup) onRepairSetup(); onClose(); }}
                           disabled={!onRepairSetup}>
                     <Icon name="wrench" size={14} />Repair

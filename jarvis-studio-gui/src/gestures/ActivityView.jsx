@@ -133,7 +133,7 @@ export default function ActivityView({ controls, compact = false }) {
                   controls.changeConfig({ reader: controls.latestReply })
                 }
               >
-                Use latest JARVIS reply
+                Use latest Karim reply
               </button>
               <label>
                 Reading text

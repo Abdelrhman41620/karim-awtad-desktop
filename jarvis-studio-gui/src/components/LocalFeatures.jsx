@@ -2,14 +2,14 @@ import "./local-features.css";
 
 export default function LocalFeatures({ onConnect, connected }) {
   return (
-    <div className="local-features" role="status">
+    <div className="local-features" role="status" dir="rtl">
       <span>
         {connected
-          ? "Local features are available. AI features need a provider key."
-          : "Backend disconnected. Reading, steps and local camera practice are available. Log: AppData\\Local\\Karim\\jarvis-backend\\backend.log"}
+          ? "كريم شغال في الوضع المحلي - مفتاح النموذج ناقص وبيتظبط لوحده، وهيرجع للوضع الكامل أول ما يجهز."
+          : "المساعد لسه بيجهز - كريم بيحاول يشغله لوحده وهيرجع للوضع الكامل أول ما يشتغل، القراءة والخطوات شغالة دلوقتي."}
       </span>
       <button type="button" onClick={onConnect}>
-        Open Settings
+        الإعدادات
       </button>
     </div>
   );

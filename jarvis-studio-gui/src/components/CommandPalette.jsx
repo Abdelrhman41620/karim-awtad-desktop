@@ -1,5 +1,5 @@
 // CommandPalette.jsx — Ctrl+K: one box that reaches every menu, setting page and
-// quick action, and otherwise sends what you typed to JARVIS as a message. The
+// quick action, and otherwise sends what you typed to Karim as a message. The
 // command list is built by App (it owns the state the commands change).
 
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -14,7 +14,7 @@ export default function CommandPalette({ commands, onClose, onAsk }) {
 
   const results = useMemo(() => {
     const ranked = rankCommands(commands, q);
-    return q ? [...ranked, { id: "__ask", label: `Ask JARVIS: “${q}”`, group: "Chat", icon: "send" }] : ranked;
+    return q ? [...ranked, { id: "__ask", label: `Ask Karim: “${q}”`, group: "Chat", icon: "send" }] : ranked;
   }, [commands, q]);
 
   // Keep the highlighted row on screen while arrowing through a long list.
@@ -46,14 +46,14 @@ export default function CommandPalette({ commands, onClose, onAsk }) {
            onMouseDown={(e) => e.stopPropagation()}>
         <div className="cmdk-input">
           <Icon name="search" size={17} />
-          <input autoFocus value={query} placeholder="Search menus, settings and actions — or ask JARVIS…"
+          <input autoFocus value={query} placeholder="Search menus, settings and actions — or ask Karim…"
                  aria-label="Command" aria-controls="cmdk-list" spellCheck={false}
                  aria-activedescendant={results[active] ? `cmdk-${results[active].id}` : undefined}
                  onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKey} />
           <kbd>Esc</kbd>
         </div>
         <div className="cmdk-list" id="cmdk-list" role="listbox" ref={listRef}>
-          {results.length === 0 && <div className="cmdk-empty">Type to search, or to ask JARVIS anything.</div>}
+          {results.length === 0 && <div className="cmdk-empty">Type to search, or to ask Karim anything.</div>}
           {results.map((c, i) => {
             const header = !q && c.group !== lastGroup ? c.group : null;
             lastGroup = c.group;

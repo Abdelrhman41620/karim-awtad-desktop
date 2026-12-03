@@ -27,13 +27,13 @@ export default function Onboarding({ sysInfo, onSave, onExplore }) {
 
   return (
     <div className="onboard-overlay">
-      <div className="onboard-panel" role="dialog" aria-label="Welcome to JARVIS">
+      <div className="onboard-panel" role="dialog" aria-label="Welcome to Karim">
         <div className="onboard-hd">
           <img className="onboard-avatar" src="/assets/karim-avatar.png" alt="" draggable={false} />
           <span className="onboard-kicker">First-run setup</span>
-          <h2>Welcome to JARVIS</h2>
+          <h2>Welcome to Karim</h2>
           <p className="onboard-sub">
-            Connect an AI provider and choose where JARVIS should keep the files it
+            Connect an AI provider and choose where Karim should keep the files it
             creates. You can change all of this later in Settings.
           </p>
         </div>
@@ -72,7 +72,7 @@ export default function Onboarding({ sysInfo, onSave, onExplore }) {
         <button type="button" className="onboard-go" onClick={onExplore}>Explore without an AI key</button>
         <p className="onboard-hint">Read text, follow steps and practice gestures now. Connect AI later in Settings.</p>
         <button className="onboard-go" disabled={!canFinish} onClick={finish}>
-          Start JARVIS →
+          Start Karim →
         </button>
         {onExplore && <>
           <button type="button" className="btn btn--ghost" style={{width:"100%",marginTop:10}} onClick={onExplore}>Explore without an AI key</button>

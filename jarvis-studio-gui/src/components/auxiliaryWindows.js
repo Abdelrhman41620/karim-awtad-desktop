@@ -16,7 +16,7 @@ export function syncAuxiliaryWindow(label, active, configure) {
     await win.emit("jarvis-window-visibility", true);
   });
   queues.set(label, next);
-  return next.catch((error) => console.warn(`[JARVIS] ${label}:`, error));
+  return next.catch((error) => console.warn(`[Karim] ${label}:`, error));
 }
 
 export function voiceOverlayVisible(activeApp, overlay, permission) {
