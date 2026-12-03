@@ -55,7 +55,10 @@ def piper_voice_present(name: str = _PIPER_VOICE) -> bool:
         if bundled is not None and any(bundled.glob(f"{name}.onnx*")):
             return True
         import storage
-        return (storage.get_root() / "tts" / "piper" / f"{name}.onnx").exists()
+        vdir = storage.get_root() / "tts" / "piper"
+        # Require the config sidecar too: a lone .onnx can be a leftover partial
+        # download from before the atomic-staging fix.
+        return (vdir / f"{name}.onnx").exists() and (vdir / f"{name}.onnx.json").exists()
     except Exception:  # noqa: BLE001
         return False
 
@@ -77,7 +80,13 @@ def ensure_piper_voice(name: str = _PIPER_VOICE) -> "tuple[bool, str]":
                     shutil.copy2(src, dst)
         if not model.exists():
             from piper.download_voices import download_voice
-            download_voice(name, vdir)
+            # Stage into a temp dir and move in only on success: a crash or
+            # interrupted download must not leave a partial .onnx behind —
+            # piper_voice_present() would count it as done and never retry.
+            with tempfile.TemporaryDirectory(dir=vdir) as staging:
+                download_voice(name, Path(staging))
+                for f in Path(staging).glob(f"{name}.onnx*"):
+                    shutil.move(str(f), str(vdir / f.name))
         return (True, "") if model.exists() else (False, "voice file missing after download")
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)
@@ -548,7 +557,11 @@ class TTSEngine:
                             print(f"[TTS] Couldn't copy bundled Piper asset {src.name}: {exc}", flush=True)
             if not model.exists():
                 print(f"[TTS] Downloading Piper voice '{name}' (one-time)…", flush=True)
-                download_voice(name, vdir)
+                # Same atomic staging as ensure_piper_voice: no partial .onnx on crash.
+                with tempfile.TemporaryDirectory(dir=vdir) as staging:
+                    download_voice(name, Path(staging))
+                    for f in Path(staging).glob(f"{name}.onnx*"):
+                        shutil.move(str(f), str(vdir / f.name))
             voice = PiperVoice.load(str(model))
             self._loaded_piper_name = name
             self._piper_voice = voice            # publish only once fully loaded

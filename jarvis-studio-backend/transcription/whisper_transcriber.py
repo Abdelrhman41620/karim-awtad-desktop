@@ -28,14 +28,29 @@ def request_cancel() -> None:
     _cancel_listen.set()
 
 
+# Push-to-talk turn state. A release (request_finish) can arrive BEFORE the
+# recorder thread enters _record_until_silence (a tap shorter than the ~150ms
+# startup): a stateless flag would be cleared there and the release lost, so the
+# turn would run to the 30s cap. The session counter ties a release to its press.
+_ptt_lock = threading.Lock()
+_ptt_session = 0          # bumped on every push-to-talk press
+_ptt_finish_session = -1  # session whose release already arrived
+
+
 def request_finish() -> None:
     """End the active recording now but KEEP the captured audio for transcription."""
+    global _ptt_finish_session
+    with _ptt_lock:
+        _ptt_finish_session = _ptt_session
     _finish_listen.set()
 
 
 def set_ptt(on: bool) -> None:
     """Enable/disable push-to-talk recording for the next turn."""
+    global _ptt_session
     if on:
+        with _ptt_lock:
+            _ptt_session += 1
         _ptt_mode.set()
     else:
         _ptt_mode.clear()
@@ -134,6 +149,17 @@ def _record_until_silence() -> np.ndarray:
     no speech was detected within PRE_SPEECH_TIMEOUT seconds.
     Audio is processed entirely in RAM — never written to disk.
     """
+    with _ptt_lock:
+        early_release = (_ptt_mode.is_set() and _finish_listen.is_set()
+                         and _ptt_finish_session == _ptt_session)
+    if early_release:
+        # The PTT key was pressed AND released before this recorder even started
+        # (<150ms tap): honor the release instead of clearing it below and
+        # recording to the 30s cap. Nothing was said in that window.
+        _finish_listen.clear()
+        _ptt_mode.clear()
+        print("[Whisper] Push-to-talk released before capture started; skipping.", flush=True)
+        return np.array([], dtype=np.int16)
     pa = pyaudio.PyAudio()
     # Open the stream INSIDE a guard so a failed device-open (no mic / device
     # busy) can't leak the PyAudio instance — otherwise pa.terminate() in the
