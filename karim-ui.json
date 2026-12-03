@@ -1,0 +1,14 @@
+{
+  "minimal": true,
+  "edgeReveal": true,
+  "fullscreen": true,
+  "background": "none",
+  "showClock": false,
+  "showStarters": false,
+  "showHeader": true,
+  "showSidePanels": true,
+  "askBar": "auto",
+  "alwaysListen": true,
+  "cornerOrb": true,
+  "minimizeAfterStartup": true
+}

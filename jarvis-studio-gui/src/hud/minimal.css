@@ -1,0 +1,29 @@
+/* Karim minimal mode: only the orb and the words around it. Everything else slides in
+   when the mouse reaches an edge (HudApp sets show-top / show-side / show-ask). */
+.home--minimal { position: relative; }
+.home--minimal .home-top {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+  transform: translateY(-105%); transition: transform 0.18s ease; }
+.home--minimal.show-top .home-top { transform: none; }
+.home--minimal.no-header .home-top { display: none; }
+.home--minimal .home-main { grid-template-columns: 0 minmax(0, 1fr) 0; gap: 0; padding: 0; height: 100%; }
+.home--minimal .home-col {
+  position: fixed; top: 64px; bottom: 80px; width: 290px; z-index: 15;
+  opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; }
+.home--minimal .home-col--left { left: 12px; transform: translateX(-30px); }
+.home--minimal .home-col--right { right: 12px; transform: translateX(30px); }
+.home--minimal.show-side .home-col { opacity: 1; pointer-events: auto; transform: none; }
+.home--minimal.no-side .home-col { display: none; }
+.home--minimal .home-hero { justify-content: center; }
+.home--minimal .ask-wrap {
+  position: fixed; left: 0; right: 0; bottom: 18px; z-index: 20; display: flex; justify-content: center;
+  opacity: 0; pointer-events: none; transform: translateY(20px); transition: opacity 0.18s ease, transform 0.18s ease; }
+.home--minimal.show-ask .ask-wrap { opacity: 1; pointer-events: auto; transform: none; }
+.home--minimal.ask-hidden .ask-wrap { display: none; }
+/* light: no heavy effects */
+.home--minimal .home-bg::after, .home--bg-none .home-bg::after { display: none; }
+.home--bg-none .home-bg::before { opacity: 0; }
+.home--bg-none { background: #0b0f14; }
+.home--minimal .im-frame, .home--minimal .im-tag { display: none; }
+.ask-wrap { display: contents; }
+.home--minimal .hero-reply { max-width: min(760px, 86vw); }

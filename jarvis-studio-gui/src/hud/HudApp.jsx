@@ -27,6 +27,8 @@ import LocalModelOffer from "./LocalModelOffer";
 import { SOURCE_LABEL } from "../utils/taskSource";
 import { useWindowVisibility } from "../hooks/useWindowVisibility";
 import { useI18n } from "../i18n";
+import { useKarimUi, useEdgeReveal } from "../hooks/useKarimUi";
+import "./minimal.css";
 
 /* Theme defaults (App recolours them from the user's screen settings). */
 export const DIRECTIONS = [
@@ -153,6 +155,9 @@ export function JarvisHUD({
   memory, onRemember, onForget, onSaveRoutine, onRunRoutine, routineResult,
 }) {
   const { t, lang, dir, setLang } = useI18n();
+  const kui = useKarimUi();
+  const edge = useEdgeReveal(kui.minimal && kui.edgeReveal);
+  const [askFocus, setAskFocus] = useState(false);
   const c = config;
   const d = telemetry || DEFAULT_TELEMETRY;
   const askRef = useRef(null);
@@ -164,7 +169,7 @@ export function JarvisHUD({
   const sc = screen || {};
   const vis = sc.panels || {};
   const order = sc.order || { left: ["system", "power", "agenda"], right: ["weather", "network", "terminal"] };
-  const background = sc.background || "grid";
+  const background = kui.background;
   const visible = useWindowVisibility();
   const density = sc.density || "normal";
   const hudCards = sc.cards === "hud";
@@ -236,7 +241,7 @@ export function JarvisHUD({
   };
 
   return (
-    <div data-status={shownStatus} className={`hud home home--bg-${background} home--${density} home--font-${sc.font || "clean"} home--cards-${sc.cards || "clean"}`}
+    <div data-status={shownStatus} className={`hud home${kui.minimal ? " home--minimal" : ""}${edge.top || !kui.minimal ? " show-top" : ""}${edge.side || !kui.minimal ? " show-side" : ""}${edge.bottom || askFocus || kui.askBar === "always" || !kui.minimal ? " show-ask" : ""}${!kui.showHeader ? " no-header" : ""}${!kui.showSidePanels ? " no-side" : ""}${kui.askBar === "hidden" ? " ask-hidden" : ""} home--bg-${background} home--${density} home--font-${sc.font || "clean"} home--cards-${sc.cards || "clean"}`}
          style={lookStyle} dir={dir} lang={lang}>
       <div className="home-bg" aria-hidden="true" />
       {hudCards && <div className="im-frame" aria-hidden="true" />}
@@ -268,7 +273,7 @@ export function JarvisHUD({
         <aside className="home-col home-col--left" aria-label="Left cards" {...dropZone("left")}>{column("left")}</aside>
 
         <section className="home-hero" aria-label="JARVIS">
-          <HeroClock active={visible} />
+          {(kui.showClock || !kui.minimal) && <HeroClock active={visible} />}
           <Core active={visible} status={shownStatus} rgb={c.rgb} onClick={busy ? onStop : onListen}
                 label={busy ? t("orb.stop") : t("orb.talk")} />
           <div className="hero-status" role="status">
@@ -291,13 +296,15 @@ export function JarvisHUD({
           )}
 
           {agentMode && <AgentRow active={activeAgent} onPick={onPickAgent} />}
+          <div className="ask-wrap" onFocus={() => setAskFocus(true)} onBlur={() => setAskFocus(false)}>
           <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} status={status}
                   placeholder={agentMode && activeAgent !== "auto"
                     ? t("ask.agent", { name: agentPick(activeAgent).name }) : t("ask.placeholder")} />
+          </div>
 
           <LocalModelOffer state={localModel} onCommand={onLocalModel} />
 
-          {messages.length === 0 && (
+          {messages.length === 0 && kui.showStarters && (
             <div className="hero-starters">
               {STARTER_KEYS.map((k) => (
                 <button key={k} className="hero-starter" onClick={() => onSend(t(k))}>{t(k)}</button>

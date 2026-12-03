@@ -28,6 +28,7 @@ _PIPER_VOICE = "en_GB-alan-medium"           # offline neural British male
 _ELEVEN_VOICE = "JBFqnCBsd6RMkjVDRZzb"       # ElevenLabs "George" — mature British male
 _ELEVEN_MODEL = "eleven_flash_v2_5"          # lowest-latency streaming model
 _CHIRP_VOICE = "en-GB-Chirp3-HD-Charon"      # Google Cloud TTS Chirp 3 HD British male
+_EDGE_VOICE_AR = "ar-EG-ShakirNeural"        # Azure neural Egyptian Arabic male (free)
 _GEMINI_VOICE = "Puck"                       # Gemini TTS prebuilt voice (upbeat)
 _GEMINI_MODEL = "gemini-3.8-flash-lite-tts"  # low-latency Gemini TTS; "gemini-3.8-flash-tts" is richer
 _GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
@@ -80,6 +81,18 @@ def ensure_piper_voice(name: str = _PIPER_VOICE) -> "tuple[bool, str]":
         return (True, "") if model.exists() else (False, "voice file missing after download")
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)
+
+
+_ARABIC_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+
+def is_arabic(text: str) -> bool:
+    """True when the text is mostly Arabic. The offline English voices (Piper, the OS
+    voice) spell Arabic out letter by letter, so Arabic must never reach them."""
+    letters = [ch for ch in text if ch.isalpha()]
+    if not letters:
+        return False
+    return sum(1 for ch in letters if _ARABIC_RE.match(ch)) * 2 >= len(letters)
 
 
 def _strip_tags(text: str) -> str:
@@ -288,22 +301,28 @@ class TTSEngine:
             return
 
         backend = self._backend
+        arabic = is_arabic(clean)
+        if arabic and backend in ("piper", "pyttsx3", "chirp"):
+            backend = "gemini" if _gemini_key() else "edge-tts"
         # Online backends need a connection; if offline, skip straight to Piper.
         # Probe off the event loop — the socket connect blocks up to 3s.
         if backend in _ONLINE_BACKENDS:
             loop = asyncio.get_running_loop()
             if not await loop.run_in_executor(None, _has_internet):
                 print(f"[TTS] offline — {backend} unavailable, using Piper.", flush=True)
+                if arabic:
+                    print("[TTS] Arabic needs an online voice; skipping speech.", flush=True)
+                    return
                 backend = "piper"
         # Tripped circuit breaker: don't even try ElevenLabs again this session —
         # go straight to the offline neural voice (which the fallback chain below
         # would land on anyway, just without the wasted 401 round-trip per line).
         if backend == "elevenlabs" and self._eleven_blocked:
-            backend = "piper"
+            backend = "edge-tts" if arabic else "piper"
         # Same for Gemini after a quota/auth error, or when no Gemini key is saved yet.
         if backend == "gemini" and (time.monotonic() < self._gemini_blocked_until
                                     or not _gemini_key()):
-            backend = "piper"
+            backend = "edge-tts" if arabic else "piper"
 
         try:
             if backend == "elevenlabs":
@@ -323,6 +342,15 @@ class TTSEngine:
                 return
         except Exception as exc:  # noqa: BLE001
             print(f"[TTS] {backend} failed ({exc}); falling back.", flush=True)
+            # Arabic: the other free cloud voice, never an English offline voice.
+            if arabic:
+                if backend != "edge-tts":
+                    try:
+                        await self._speak_edge(clean)
+                        return
+                    except Exception as exc2:  # noqa: BLE001
+                        print(f"[TTS] edge-tts Arabic fallback failed ({exc2}).", flush=True)
+                return
             # Cloud/edge failure → try the offline neural voice before the robot.
             if backend != "piper":
                 try:
@@ -445,6 +473,9 @@ class TTSEngine:
         key = _gemini_key()
         if not key:
             raise RuntimeError("no Gemini API key configured")
+        if is_arabic(text):
+            # Gemini TTS follows a leading style cue: a friendly Egyptian speaker.
+            text = "قُلها بلهجة مصرية ودودة وطبيعية وسريعة: " + text
         body = {
             "model": self._gemini_model,
             "input": [{"type": "user_input", "content": [{"type": "text", "text": text}]}],
@@ -543,7 +574,9 @@ class TTSEngine:
     # ── edge-tts (free cloud, British male) ───────────────────────────────────
     async def _speak_edge(self, text: str) -> None:
         import edge_tts
-        communicate = edge_tts.Communicate(text, voice=_EDGE_VOICE)
+        communicate = edge_tts.Communicate(
+            text, voice=_EDGE_VOICE_AR if is_arabic(text) else _EDGE_VOICE,
+            rate="+8%" if is_arabic(text) else "+0%")
         audio = bytearray()
         async for chunk in communicate.stream():
             if chunk["type"] == "audio":

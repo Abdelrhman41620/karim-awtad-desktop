@@ -14,6 +14,8 @@ succeeds.
 
 from __future__ import annotations
 
+import re
+
 import json
 import os
 import shutil
@@ -128,7 +130,7 @@ def get_list(name: str) -> "list[str]":
     if not raw:
         return []
     out: "list[str]" = []
-    for part in raw.replace(",", "\n").split("\n"):
+    for part in re.split(r"[\s,;]+", raw):
         val = part.strip()
         if val and val not in out:
             out.append(val)

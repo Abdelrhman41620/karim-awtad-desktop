@@ -16,6 +16,7 @@ import { AGENT_PICKS, agentPick } from "./hud/agents";
 import { syncBrowserPanel } from "./components/browserPanelWindow";
 import { syncControlOverlay } from "./components/controlOverlayWindow";
 import { useGestureModes } from "./gestures/useGestureModes";
+import { useKarimUi } from "./hooks/useKarimUi";
 import { WebcamCamera } from "./gestures/webcam";
 import { windowsGestureHost } from "./gestures/windowsHost";
 import GestureWorkspace from "./gestures/GestureWorkspace";
@@ -78,7 +79,7 @@ function ClarifyPrompt({ request, onRespond }) {
 export default function App() {
   const [exploring, exploreLocal] = useLocalExploration();
   const {
-    status, messages, warnings, sysInfo, isConnected, ocrResult, sendOcr,
+    status, messages, warnings, sysInfo, isConnected, ocrResult, sendOcr, windowCmd,
     telemetry, netInfo, weather, schedule, uiCommand, permissionRequest, clarifyRequest, muted,
     commands, recordings, browserState, controlState, screen, alwaysOn, conversationMode,
     overlay, activeApp, agentTasks, conversations, setupProgress,
@@ -92,6 +93,51 @@ export default function App() {
     respondPermission, respondClarify, setMute, runAction, setBrowserOpen, sendUpload,
     sendScreen, setAlwaysOnMode, setConversationModeOn, wsSend, gestureAction,
   } = useWebSocket();
+  const kui = useKarimUi();
+  // Fullscreen from the live config (no reinstall to change it).
+  useEffect(() => {
+    (async () => {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        const w = getCurrentWindow();
+        if (w.label === "main") await w.setFullscreen(!!kui.fullscreen);
+      } catch { /* browser dev mode */ }
+    })();
+  }, [kui.fullscreen]);
+  // The backend moves the window: open full screen on request (or when the internet came
+  // back after an offline start), and step aside to the corner orb after the start-up chat.
+  const idleTimer = useRef(null);
+  useEffect(() => {
+    if (!windowCmd) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        const w = getCurrentWindow();
+        if (w.label !== "main" || cancelled) return;
+        if (windowCmd.action === "fullscreen") {
+          clearTimeout(idleTimer.current);
+          await w.unminimize(); await w.show(); await w.setFullscreen(true); await w.setFocus();
+        } else if (windowCmd.action === "startup_done" && kui.cornerOrb && kui.minimizeAfterStartup) {
+          const cancel = () => clearTimeout(idleTimer.current);
+          window.addEventListener("mousemove", cancel, { once: true });
+          window.addEventListener("keydown", cancel, { once: true });
+          idleTimer.current = setTimeout(async () => {
+            try { await w.setFullscreen(false); await w.minimize(); } catch { /* ignore */ }
+          }, 20000);
+        }
+      } catch { /* browser dev mode */ }
+    })();
+    return () => { cancelled = true; };
+  }, [windowCmd, kui.cornerOrb, kui.minimizeAfterStartup]);
+  // Always-listening, with "هاي كريم" / "يا كريم" as the wake phrase (backend gate).
+  const askedListen = useRef(false);
+  useEffect(() => {
+    if (kui.alwaysListen && isConnected && !askedListen.current) {
+      askedListen.current = true;
+      if (!alwaysOn) setAlwaysOnMode(true);
+    }
+  }, [kui.alwaysListen, isConnected, alwaysOn, setAlwaysOnMode]);
 
   // App owns the overlay state so JARVIS can drive them via ui_action too.
   const [chatOpen, setChatOpen] = useState(false);
@@ -277,7 +323,7 @@ export default function App() {
     syncBrowserPanel(browserPanelOpen, wsSend);
   }, [browserPanelOpen, wsSend]);
 
-  const voiceOverlayOpen = voiceOverlayVisible(activeApp, overlay, permissionRequest);
+  const voiceOverlayOpen = kui.cornerOrb || voiceOverlayVisible(activeApp, overlay, permissionRequest);
   useEffect(() => {
     syncAuxiliaryWindow("overlay", voiceOverlayOpen);
   }, [voiceOverlayOpen]);

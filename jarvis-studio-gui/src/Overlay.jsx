@@ -1,8 +1,10 @@
-import { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback, useState } from "react";
 import { useWebSocket } from "./hooks/useWebSocket";
 import "./overlay.css";
 import { voiceOverlayVisible } from "./components/auxiliaryWindows";
 import { useWindowVisibility } from "./hooks/useWindowVisibility";
+import { useKarimUi } from "./hooks/useKarimUi";
+import "./corner-orb.css";
 
 // Window frames the zoom-scaled pill (120px design × 0.8 ≈ 96px) with margin for
 // its glow. ~20% smaller than the original 150/168/50 footprint.
@@ -13,8 +15,11 @@ const WIN_H = 40;
 const PERM_W = 360;
 const PERM_H = 120;
 const BOTTOM_MARGIN = 10;
+// Corner orb: a small orb rising from the bottom-right corner.
+const ORB_SIZE = 132;
+const ORB_MARGIN = 18;
 
-async function applyWindow(visible, busy, perm) {
+async function applyWindow(visible, busy, perm, corner) {
   try {
     const { getCurrentWindow, LogicalSize, LogicalPosition } =
       await import("@tauri-apps/api/window");
@@ -23,14 +28,16 @@ async function applyWindow(visible, busy, perm) {
       await win.hide();
       return;
     }
-    const w = perm ? PERM_W : busy ? BUSY_W : IDLE_W;
-    const h = perm ? PERM_H : WIN_H;
+    const w = perm ? PERM_W : corner ? ORB_SIZE : busy ? BUSY_W : IDLE_W;
+    const h = perm ? PERM_H : corner ? ORB_SIZE : WIN_H;
     const screenLeft = window.screen.availLeft || 0;
     const screenTop = window.screen.availTop || 0;
     const screenWidth = window.screen.availWidth || window.screen.width;
     const screenHeight = window.screen.availHeight || window.screen.height;
-    const x = Math.round(screenLeft + (screenWidth - w) / 2);
-    const y = Math.round(screenTop + screenHeight - h - BOTTOM_MARGIN);
+    const x = corner && !perm ? Math.round(screenLeft + screenWidth - w - ORB_MARGIN)
+      : Math.round(screenLeft + (screenWidth - w) / 2);
+    const y = corner && !perm ? Math.round(screenTop + screenHeight - h - ORB_MARGIN)
+      : Math.round(screenTop + screenHeight - h - BOTTOM_MARGIN);
     await win.setSize(new LogicalSize(w, h));
     await win.setPosition(new LogicalPosition(x, y));
     await win.show();
@@ -146,17 +153,30 @@ export default function Overlay() {
   // pill is always-on-top, so showing the card is safe even over JARVIS's own
   // windows; a redundant HUD modal (if its window is visible) is harmless.
   const permPending = !!permissionRequest && overlay?.enabled !== false;
-  const visible = voiceOverlayVisible(activeApp, overlay, permissionRequest);
+  const kui = useKarimUi();
+  const corner = kui.cornerOrb;
+  // Corner mode: the orb is out only while Karim is engaged (heard its name, thinking,
+  // speaking), plus a short linger; otherwise nothing is on the screen.
+  const [linger, setLinger] = useState(false);
+  useEffect(() => {
+    if (busy) { setLinger(true); return undefined; }
+    const id = setTimeout(() => setLinger(false), 6000);
+    return () => clearTimeout(id);
+  }, [busy]);
+  const [popKey, setPopKey] = useState(0);
+  const orbShown = corner && (busy || linger);
+  useEffect(() => { if (orbShown) setPopKey((k) => k + 1); }, [orbShown && !linger]);
+  const visible = corner ? (orbShown || permPending) : voiceOverlayVisible(activeApp, overlay, permissionRequest);
   const accent = screen?.accent || "#00e5ff";
   const accentRgb = Array.isArray(screen?.rgb) ? screen.rgb.join(", ") : accentToRgb(accent);
 
   const lastApplied = useRef("");
   useEffect(() => {
-    const key = `${visible}-${busy}-${permPending}`;
+    const key = `${visible}-${busy}-${permPending}-${corner}`;
     if (key === lastApplied.current) return;
     lastApplied.current = key;
-    applyWindow(visible, busy, permPending);
-  }, [visible, busy, permPending]);
+    applyWindow(visible, busy, permPending, corner);
+  }, [visible, busy, permPending, corner]);
 
   const handleListen = useCallback((e) => {
     e?.stopPropagation();
@@ -197,6 +217,22 @@ export default function Overlay() {
             </button>
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (corner) {
+    return (
+      <div className="corner-root">
+        <button key={popKey} type="button" className={`corner-orb corner-orb--${displayStatus}`}
+                style={{ "--orb-rgb": accentRgb }} onClick={busy ? handleStop : handleListen}
+                aria-label="Karim" title="Karim">
+          <span className="corner-orb-halo" aria-hidden="true" />
+          <span className="corner-orb-ripple" aria-hidden="true" />
+          <span className="corner-orb-ripple corner-orb-ripple--2" aria-hidden="true" />
+          <span className="corner-orb-arc" aria-hidden="true" />
+          <span className="corner-orb-ball" aria-hidden="true"><span className="corner-orb-shine" /></span>
+        </button>
       </div>
     );
   }

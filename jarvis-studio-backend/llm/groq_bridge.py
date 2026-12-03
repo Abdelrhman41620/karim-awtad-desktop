@@ -421,6 +421,33 @@ def _is_trivial_turn(text: str) -> bool:
     return len(t) <= 40 and bool(_TRIVIAL_TURN_RE.match(t))
 
 
+# Plain conversation ("are you listening", "how are you", "شكرا يا كريم") needs no tools,
+# no 4k-token catalogue and no big model: it gets a tiny prompt and the fast tier.
+_CHAT_TOOLISH_RE = re.compile(
+    r"(افتح|اغلق|اقفل|شغل|وقف|ابعت|ارسل|دور|ابحث|ذكرني|فكرني|صوت|الطقس|الاخبار|الأخبار|"
+    r"سكرين|صورة|ملف|رسالة|واتس|ايميل|اعمل|سوي|اكتب|احذف|امسح|غير|بدل|"
+    r"whatsapp|weather|news|file|folder|screen|remind|timer|email|tv|netflix|youtube|spotify)",
+    re.IGNORECASE)
+
+
+def _is_chat_turn(text: str) -> bool:
+    t = (text or "").strip()
+    if not t or len(t) > 90:
+        return False
+    if _ACTIONY_RE.search(t) or _CHAT_TOOLISH_RE.search(t):
+        return False
+    return True
+
+
+_VOICE_CHAT_PROMPT = (
+    "أنت كريم، مساعد صوتي شخصي على كمبيوتر المستخدم. اتكلم بالعامية المصرية الودودة "
+    "زي صاحب قريب، بجمل قصيرة جدًا (جملة أو اتنين)، من غير مقدمات ولا تفكير بصوت عالي. "
+    "لو المستخدم كلمك بالإنجليزي رد بالإنجليزي بنفس البساطة. اكتب كلام عادي بس، من غير رموز "
+    "ولا ماركداون ولا إيموجي، عشان بيتقري بصوت عالي. لو طلب حاجة تنفيذية قوله يكتبها أو "
+    "يقولها بوضوح وهتتنفذ."
+)
+
+
 def _is_deep_chat(text: str) -> bool:
     """Knowledge/reasoning turns — not PC commands."""
     t = (text or "").strip()
@@ -1216,7 +1243,7 @@ _TASK_TIER_TO_RANK = {"dumb": "fast", "moderate": "mid", "very_smart": "flagship
 def _needed_tier(text: str = "", task_tier: str = "") -> str:
     if task_tier:
         return _TASK_TIER_TO_RANK[model_discovery.normalize_task_tier(task_tier)]
-    if _is_trivial_turn(text):
+    if _is_trivial_turn(text) or _is_chat_turn(text):
         return "fast"
     return "flagship" if _task_complexity(text) >= _FLAGSHIP_COMPLEXITY else "mid"
 
@@ -3246,20 +3273,23 @@ async def _stream_prompt(text: str, record_history: bool = True, slim: bool = Fa
             live_tools.activate(["planner"])
     if scope:
         record_history = False
+    chat_turn = (not slim and not scope and _is_chat_turn(text))
     system_msgs = ([{"role": "system", "content": _AGENTIC_SYSTEM_PROMPT}]
                    if slim else _system_messages(text))
+    if chat_turn:
+        system_msgs = [{"role": "system", "content": _VOICE_CHAT_PROMPT}]
     if scope:
         system_msgs = [{"role": "system", "content": SYSTEM_CORE_TOOLS},
                        {"role": "system", "content": "FILE STORAGE:\n" + storage.describe()},
                        {"role": "system", "content": scope}]
-    slim_turns = _slim_history_turns(model, text) if slim else None
+    slim_turns = _slim_history_turns(model, text) if slim else (4 if chat_turn else None)
     hist = [] if scope else _history_for_prompt(max_turns=slim_turns, model=model, text=text)
     messages = [*system_msgs, *hist, {"role": "user", "content": text}]
     import workflow_store
     workflow_store.model_decision()
 
     temperature = _temperature_for(text)
-    max_tokens = _max_tokens_for(text, slim=slim, model=model)
+    max_tokens = 300 if chat_turn else _max_tokens_for(text, slim=slim, model=model)
 
     # When every route is benched, the walk yields nothing and the turn ends in
     # _exhausted — the ONLY place the user hears about a rate limit, with a real time.
@@ -3278,6 +3308,7 @@ async def _stream_prompt(text: str, record_history: bool = True, slim: bool = Fa
         # Trivial greetings ("hi", "thanks") stay tool-free and tiny. Recomputed
         # per route because tool support is a property of the model, not the turn.
         use_tools = (tool_sink is not None and tools_enabled(route.model)
+                     and not chat_turn
                      and (slim or not _is_trivial_turn(text)))
         # Local models are non-native (tools_enabled→False), so they get the
         # [ACTION]-tag system prompt and the existing tag path runs any actions.

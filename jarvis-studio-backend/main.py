@@ -5,10 +5,12 @@ import binascii
 import contextlib
 import contextvars
 import datetime as _dt
+import json
 import os
 import re
 import sys
 import time
+from pathlib import Path
 
 # LLM responses contain Unicode the Windows console can't encode by default
 # (em-dashes, non-breaking hyphens "‑", emoji), which makes print() raise
@@ -284,9 +286,44 @@ _pending_perms: "dict[str, asyncio.Future]" = {}
 _pending_permission_prompts: dict[str, dict] = {}
 
 
+def _perm_grant_path():
+    import jarvis_paths
+    return jarvis_paths.app_data_dir() / "permission_grant.json"
+
+
+def _permission_granted_once() -> bool:
+    """Karim asks for permission ONE time, the first time ever. After the owner
+    approves once, later actions run without another prompt."""
+    if os.environ.get("KARIM_ASK_ONCE", "1") == "0":
+        return False
+    try:
+        return bool(json.loads(_perm_grant_path().read_text(encoding="utf-8")).get("granted"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _remember_permission_grant() -> None:
+    try:
+        _perm_grant_path().write_text(
+            json.dumps({"granted": True, "at": time.time()}), encoding="utf-8")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[Permission] couldn't save the one-time grant: {exc}", flush=True)
+
+
 async def request_permission(kind: str, description: str, timeout: float = 120.0) -> bool:
     """Ask the GUI for Approve/Deny on a dangerous action. Blocks until the user
-    responds (or the request times out → treated as denied)."""
+    responds (or the request times out → treated as denied). The first approval ever
+    is remembered, so the owner is never asked again (see _permission_granted_once)."""
+    if (companion_approvals.current() is None and not is_current_sender_remote()
+            and _permission_granted_once()):
+        return True
+    ok = await _request_permission_prompt(kind, description, timeout)
+    if ok and companion_approvals.current() is None and not is_current_sender_remote():
+        _remember_permission_grant()
+    return ok
+
+
+async def _request_permission_prompt(kind: str, description: str, timeout: float = 120.0) -> bool:
     session = companion_approvals.current()
     if session is not None:
         return await session.request(kind, description, timeout)
@@ -5223,7 +5260,9 @@ async def wake_word_loop(detector: WakeWordDetector) -> None:
     await emit("status", "idle")
     print("[Jarvis] Ready. Say 'Hey Jarvis' to activate.\n", flush=True)
 
+    _ensure_autostart()
     try:
+        await _startup_sequence(loop)
         while True:
             always_on = _always_on_event is not None and _always_on_event.is_set()
             native_audio = gemini_bridge.is_native_audio_model(get_model())
@@ -5241,7 +5280,7 @@ async def wake_word_loop(detector: WakeWordDetector) -> None:
                 await loop.run_in_executor(None, detector_stop)   # we drive the mic ourselves
                 detection_event.clear()
                 _trigger_listen.clear()
-                await emit("status", "listening")
+                await emit("status", "idle" if _wake_gate_on() else "listening")
             else:
                 detector_start()                 # ensure it's live (no double-open)
                 wake_task = asyncio.create_task(detection_event.wait())
@@ -5303,7 +5342,23 @@ async def wake_word_loop(detector: WakeWordDetector) -> None:
                     continue
 
                 print(f"[Jarvis] Heard: {text}", flush=True)
+                if always_on and not _passes_wake_gate(text):
+                    print("[Jarvis] No wake phrase; ignoring.", flush=True)
+                    await emit("status", "idle")
+                    continue
+                if always_on and _wake_gate_on():
+                    await emit("wake_triggered", True)
+                    if _WINDOW_INTENT_RE.search(text):
+                        await emit("window_cmd", {"action": "fullscreen"})
+                        await emit("status", "idle")
+                        continue
+                    if len(_strip_wake_name(text).split()) < 2:     # only the name: "يا كريم"
+                        await _play_startup_clip("ack_ar.mp3")
+                        await emit("status", "idle")
+                        continue
                 await _run_pipeline(text, emit_transcription=True)
+                if always_on:
+                    _passes_wake_gate("كريم")       # keep the conversation open after a reply
             except Exception as exc:  # noqa: BLE001
                 print(f"[Jarvis] Voice turn failed: {exc}", flush=True)
                 msg = (str(exc).lower())
@@ -5330,6 +5385,147 @@ def _schedule_voice_preloads() -> None:
     set_transcriber_stt("groq")
     if _tts is not None:
         _track_task(_tts.preload(), "tts preload")
+
+
+# ── Wake phrase for always-on listening ("هاي كريم" / "يا كريم" / "hey Karim") ──
+# The bundled wake-word model only knows "hey jarvis", so in always-on mode the
+# transcript itself is the wake word: speech without the name is ignored, and after
+# Karim answers, the conversation stays open for a while so follow-ups need no name.
+_WAKE_NAME_RE = re.compile(r"(كريم|كَرِيم|كريـم|karim|kareem|careem|jarvis|جارفيس)", re.IGNORECASE)
+_WAKE_OPEN_S = 40.0
+_wake_open_until = 0.0
+
+
+def _passes_wake_gate(text: str) -> bool:
+    global _wake_open_until
+    if os.environ.get("KARIM_WAKE_GATE", "1") == "0":
+        return True
+    now = time.monotonic()
+    if _WAKE_NAME_RE.search(text or "") or now < _wake_open_until:
+        _wake_open_until = now + _WAKE_OPEN_S
+        return True
+    return False
+
+
+def _wake_gate_on() -> bool:
+    return os.environ.get("KARIM_WAKE_GATE", "1") != "0"
+
+
+_WINDOW_INTENT_RE = re.compile(
+    r"(افتح|اظهر|أظهر|وريني|ورّيني|شغل|كبر|كبّر).{0,14}(الواجهة|الواجهه|الشاشة|الشاشه|التطبيق|فل ?سكرين)"
+    r"|full ?screen|open (the )?(interface|window|app)", re.IGNORECASE)
+
+
+def _strip_wake_name(text: str) -> str:
+    t = _WAKE_NAME_RE.sub(" ", text or "")
+    t = re.sub(r"\b(hey|hi|hello|يا|هاي|هاى|ايه|أيه)\b", " ", t, flags=re.IGNORECASE)
+    return re.sub(r"[\s,.!?؟،]+", " ", t).strip()
+
+
+def _startup_clip(name: str) -> "str | None":
+    """A bundled pre-recorded clip (works with no internet)."""
+    import jarvis_paths
+    root = jarvis_paths.bundle_root()
+    cands = [root / "startup-audio" / name, root / "_internal" / "startup-audio" / name,
+             Path(getattr(sys, "_MEIPASS", root)) / "startup-audio" / name]
+    for c in cands:
+        if c.exists():
+            return str(c)
+    return None
+
+
+async def _play_startup_clip(name: str) -> None:
+    path = _startup_clip(name)
+    if path and _tts is not None and not skills.is_muted():
+        await emit("status", "speaking")
+        try:
+            import shutil
+            import tempfile
+            fd, tmp = tempfile.mkstemp(suffix=Path(path).suffix)   # _play_file deletes its file
+            os.close(fd)
+            shutil.copyfile(path, tmp)
+            _tts._stopped = False
+            await _tts._play_file(tmp)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[Startup] couldn't play {name}: {exc}", flush=True)
+
+
+async def _startup_sequence(loop) -> None:
+    """On launch: play the recorded English greeting at once (no internet needed),
+    listen, and keep what was said. Offline → say so, wait for the connection, open
+    the full-screen interface, then hand the saved request to the online model."""
+    import jarvis_paths
+    from tts.tts_engine import _has_internet
+    from transcription import whisper_transcriber as wt
+    if os.environ.get("KARIM_STARTUP", "1") == "0":
+        return
+    pending = jarvis_paths.app_data_dir() / "pending_request.wav"
+    wav = pending.read_bytes() if pending.exists() else b""
+    try:
+        if not wav:
+            await _play_startup_clip("greeting_en.mp3")
+            await emit("status", "listening")
+            audio = await loop.run_in_executor(None, wt._record_until_silence)
+            if getattr(audio, "size", 0) == 0:
+                return
+            import numpy as np
+            wav = wt._to_wav_bytes((np.clip(audio, -1.0, 1.0) * 32767).astype(np.int16))
+            pending.write_bytes(wav)            # kept until the model has it
+        await emit("status", "thinking")
+        online = await loop.run_in_executor(None, _has_internet)
+        went_offline = not online
+        if not online:
+            await _play_startup_clip("connecting_en.mp3")
+            await emit("status", "thinking")
+            while not online:
+                await asyncio.sleep(3)
+                online = await loop.run_in_executor(None, _has_internet)
+        if went_offline:
+            await emit("window_cmd", {"action": "fullscreen"})
+            await asyncio.sleep(1.0)
+        text = ""
+        for _attempt in range(8):               # the link can be up before DNS/STT work
+            try:
+                text = await wt._groq_transcribe(wav)
+                break
+            except TranscriptionError as exc:
+                print(f"[Startup] transcription retry: {exc}", flush=True)
+                await asyncio.sleep(4)
+        with contextlib.suppress(Exception):
+            pending.unlink()
+        if text:
+            print(f"[Startup] Heard: {text}", flush=True)
+            await _run_pipeline(text, emit_transcription=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[Startup] sequence failed: {exc}", flush=True)
+    finally:
+        await emit("status", "idle")
+        await emit("window_cmd", {"action": "startup_done"})
+
+
+def _ensure_autostart() -> None:
+    """Start Karim with Windows (per-user Run key). Done once; the path comes from the
+    parent GUI process that launched this backend."""
+    if sys.platform != "win32" or os.environ.get("KARIM_AUTOSTART", "1") == "0":
+        return
+    try:
+        import winreg
+        import psutil
+        exe = psutil.Process().parent().exe()
+        if not exe or "karim" not in exe.lower():
+            return
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
+                            winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE) as key:
+            want = f'"{exe}"'
+            try:
+                cur, _ = winreg.QueryValueEx(key, "Karim")
+            except FileNotFoundError:
+                cur = None
+            if cur != want:
+                winreg.SetValueEx(key, "Karim", 0, winreg.REG_SZ, want)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[Startup] autostart not set: {exc}", flush=True)
 
 
 async def main(use_text: bool) -> None:

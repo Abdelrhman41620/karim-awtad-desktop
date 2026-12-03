@@ -1,0 +1,28 @@
+/* Karim corner orb: rises from the bottom-right corner, then floats. Light on purpose:
+   transform/opacity animation only. */
+html, body, #root { background: transparent !important; }
+.corner-root { width: 100vw; height: 100vh; display: flex; align-items: flex-end; justify-content: flex-end; overflow: hidden; }
+.corner-orb {
+  --rgb: var(--orb-rgb, 0, 229, 255);
+  position: relative; width: 96px; height: 96px; margin: 0 12px 12px 0; padding: 0; border: 0; background: none; cursor: pointer;
+  animation: corner-rise 0.7s cubic-bezier(.2,1.25,.4,1) both, corner-float 4s ease-in-out 0.7s infinite;
+}
+.corner-orb-ball {
+  position: absolute; inset: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(var(--rgb), .95) 38%, rgba(var(--rgb), .55) 72%, rgba(8,14,24,.9));
+  box-shadow: 0 0 22px rgba(var(--rgb), .55), 0 6px 18px rgba(0,0,0,.45);
+}
+.corner-orb-shine { position: absolute; left: 22%; top: 16%; width: 30%; height: 20%; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(3px); }
+.corner-orb-halo { position: absolute; inset: 2px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--rgb), .30), transparent 68%); }
+.corner-orb-ripple { position: absolute; inset: 14px; border-radius: 50%; border: 2px solid rgba(var(--rgb), .6); opacity: 0; }
+.corner-orb-arc { position: absolute; inset: 6px; border-radius: 50%; border: 3px solid transparent; border-top-color: rgba(var(--rgb), .9); opacity: 0; }
+.corner-orb--listening .corner-orb-ripple { animation: corner-ripple 1.4s ease-out infinite; }
+.corner-orb--listening .corner-orb-ripple--2 { animation-delay: .7s; }
+.corner-orb--thinking .corner-orb-arc, .corner-orb--working .corner-orb-arc { opacity: 1; animation: corner-spin 1s linear infinite; }
+.corner-orb--speaking .corner-orb-ball { animation: corner-pulse .9s ease-in-out infinite; }
+@keyframes corner-rise { from { transform: translateY(150px) scale(.4); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes corner-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes corner-ripple { from { transform: scale(1); opacity: .8; } to { transform: scale(1.45); opacity: 0; } }
+@keyframes corner-spin { to { transform: rotate(360deg); } }
+@keyframes corner-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .corner-orb, .corner-orb * { animation: none !important; } }

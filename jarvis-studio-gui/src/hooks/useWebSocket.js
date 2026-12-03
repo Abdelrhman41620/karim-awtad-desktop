@@ -97,6 +97,7 @@ export function useWebSocket(view = "main") {
   const [sysInfo, setSysInfo]       = useState({ model_override: "", tts: "edge-tts", wakeWord: "hey_jarvis", ram: null, vram: null });
   const [isConnected, setIsConnected] = useState(false);
   const [wakeTriggered, setWakeTriggered] = useState(0); // increments on each wake event
+  const [windowCmd, setWindowCmd] = useState(null);       // {action, n}: backend asks the window to move
   const [ocrResult, setOcrResult] = useState(null);      // latest camera OCR/translate result
   const [telemetry, setTelemetry] = useState(null);      // live CPU/RAM/GPU/disk/net/battery
   const [netInfo, setNetInfo]     = useState(null);      // local/public IP + location
@@ -291,6 +292,9 @@ export function useWebSocket(view = "main") {
             break;
           case "wake_triggered":
             setWakeTriggered(prev => prev + 1);
+            break;
+          case "window_cmd":
+            setWindowCmd({ ...(msg.data || {}), n: Date.now() });
             break;
           case "telemetry":
             setTelemetry(msg.data);
@@ -748,7 +752,7 @@ export function useWebSocket(view = "main") {
   }, [wsSend]);
 
   return {
-    status, messages, warnings, sysInfo, isConnected, wakeTriggered, ocrResult,
+    status, messages, warnings, sysInfo, isConnected, wakeTriggered, windowCmd, ocrResult,
     telemetry, netInfo, weather, schedule, uiCommand, permissionRequest, clarifyRequest, muted,
     commands, recordings, browserState, controlState, screen, alwaysOn, conversationMode,
     activeApp, overlay, agentTasks, conversations, setupProgress,
