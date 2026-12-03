@@ -60,7 +60,8 @@ class GroqTranscriptionTests(unittest.IsolatedAsyncioTestCase):
         self.local.assert_not_called()
 
     async def test_missing_key_is_actionable_without_cloud_or_local_call(self):
-        with mock.patch.object(bridge, "get_api_key", return_value=""):
+        with mock.patch.object(bridge, "get_api_key", return_value=""), \
+                mock.patch.object(bridge, "stt_available", return_value=False):
             for call in (wt.transcribe, lambda: wt.transcribe_clip(self.audio),
                          lambda: wt.transcribe_voice_note(b"synthetic-ogg")):
                 with self.subTest(input=call):
