@@ -146,6 +146,13 @@
 
 /* ── hero: clock, status, last reply, ask box ── */
 .hero-clock { text-align: center; }
+/* Karim's face above the greeting — the same portrait the corner orb wears. */
+.hero-avatar {
+  width: 72px; height: 72px; border-radius: 50%; object-fit: cover; object-position: center 20%;
+  margin: 0 auto 8px; display: block;
+  border: 2px solid color-mix(in oklab, var(--ac) 45%, transparent);
+  box-shadow: 0 0 18px color-mix(in oklab, var(--ac) 22%, transparent);
+}
 .hero-greet { font-size: 14px; font-weight: 500; color: var(--h-t2); }
 .hero-time {
   font-size: clamp(44px, 7.2vh, 70px); font-weight: 300; line-height: 1.08;
@@ -481,7 +488,7 @@ html[data-window-visible="false"] *::after {
   .home-name { display: none; }
 }
 @media (max-height: 640px) {
-  .hero-greet, .hero-date { display: none; }
+  .hero-greet, .hero-date, .hero-avatar { display: none; }
   .orb { --orb: clamp(92px, 19vh, 140px); }
   .home-hero { gap: 12px; }
 }

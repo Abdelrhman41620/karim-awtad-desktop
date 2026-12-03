@@ -29,6 +29,7 @@ export default function Onboarding({ sysInfo, onSave, onExplore }) {
     <div className="onboard-overlay">
       <div className="onboard-panel" role="dialog" aria-label="Welcome to JARVIS">
         <div className="onboard-hd">
+          <img className="onboard-avatar" src="/assets/karim-avatar.png" alt="" draggable={false} />
           <span className="onboard-kicker">First-run setup</span>
           <h2>Welcome to JARVIS</h2>
           <p className="onboard-sub">

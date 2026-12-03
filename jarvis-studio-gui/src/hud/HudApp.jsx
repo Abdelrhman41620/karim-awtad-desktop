@@ -57,6 +57,7 @@ function HeroClock({ active }) {
   const period = parts.find((p) => p.type === "dayPeriod")?.value;
   return (
     <div className="hero-clock">
+      <img className="hero-avatar" src="/assets/karim-avatar.png" alt="" draggable={false} />
       <div className="hero-greet">{greeting(now.getHours(), t)}</div>
       <div className="hero-time">{time}{period && <span>{period}</span>}</div>
       <div className="hero-date">{now.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</div>
