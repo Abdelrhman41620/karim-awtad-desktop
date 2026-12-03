@@ -57,6 +57,7 @@ import autopilot
 import tv_operator
 import storage
 import memory_store
+import memory_import
 import routines
 import mcp_client
 import connectors
@@ -3995,6 +3996,16 @@ async def handle_trigger_listen(data) -> None:
         _trigger_listen.set()
 
 
+async def handle_memory_import(_data) -> None:
+    """Re-check the memory drop-in file on demand (Settings ▸ Import memory)."""
+    try:
+        added, dupes, total = await asyncio.get_running_loop().run_in_executor(
+            None, memory_import.check_and_import)
+        await emit("memory_imported", {"added": added, "dupes": dupes, "total": total})
+    except Exception:  # noqa: BLE001
+        pass
+
+
 async def handle_finish_listen(_data) -> None:
     """End the current listening turn NOW and transcribe what was captured.
 
@@ -5616,6 +5627,7 @@ async def main(use_text: bool) -> None:
     register_handler("text_input", handle_text_input)
     register_handler("trigger_listen", handle_trigger_listen)
     register_handler("finish_listen", handle_finish_listen)
+    register_handler("memory.import", handle_memory_import)
     register_handler("stop_speech", handle_stop_speech)
     register_handler("stop_control", handle_stop_control)
     register_handler("pause_control", handle_pause_control)
@@ -5788,7 +5800,10 @@ async def main(use_text: bool) -> None:
     # overrides (_has_internet, _WAKE_NAME_RE, _startup_sequence) is only used
     # later, in the wake loop.
     await _apply_hotpatch()
-    storage.ensure_dirs()       # create the user's storage folder tree
+    storage.ensure_dirs()
+    # Merge a dropped-in memory export (e.g. his Gemini memory) into the local
+    # fact store. Fully offline — the file never leaves his PC.
+    _track_task(asyncio.to_thread(memory_import.check_and_import), "memory import")       # create the user's storage folder tree
     # Read-only terminal whitelist + JARVIS's own storage folders (so it can
     # list/read/open the files it created without the user approving them).
     fs_access.set_allowed(get_allowed_dirs() + storage.all_dirs())
