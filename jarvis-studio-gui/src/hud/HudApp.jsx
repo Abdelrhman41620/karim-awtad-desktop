@@ -32,21 +32,21 @@ export const DIRECTIONS = [
 ];
 
 const STATUS_TEXT = {
-  idle:      ["جاهز", "قول “Hey Jarvis”، أو اضغط Ctrl+Space، أو دوس على الدايرة."],
-  listening: ["سامعك…", "اتفضل. دوس على الدايرة للإلغاء."],
-  thinking:  ["بفكّر…", "دوس على الدايرة للإيقاف."],
-  speaking:  ["بتكلم", "دوس على الدايرة للإيقاف."],
-  working:   ["بشتغل عليها…", "دوس على الدايرة للإيقاف."],
+  idle:      ["Standing by", "Say “Hey Jarvis”, hold Ctrl+Space, or click the orb."],
+  listening: ["Listening…", "Go ahead — click the orb to cancel."],
+  thinking:  ["Thinking…", "Click the orb to stop."],
+  speaking:  ["Speaking", "Click the orb to stop."],
+  working:   ["Working on it…", "Click the orb to stop."],
 };
 
 const STARTERS = [
-  "إيه جدولي النهاردة؟",
-  "الجو عامل إزاي الأسبوع ده؟",
-  "شغّل لوفاي على يوتيوب",
+  "What's on my agenda today?",
+  "What's the weather this week?",
+  "Play lofi on YouTube",
 ];
 
 function greeting(h) {
-  return h < 5 ? "مساء الخير" : h < 12 ? "صباح الخير" : h < 17 ? "نهارك سعيد" : "مساء الخير";
+  return h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
 /* Ticks on its own so the rest of the screen doesn't re-render every second. */
@@ -70,7 +70,7 @@ function HeroClock({ active }) {
 }
 
 /* The ask box: a message goes straight to JARVIS and the reply appears above it. */
-function AskBar({ inputRef, onSend, onListen, status, placeholder = "اسأل كريم أي حاجة…" }) {
+function AskBar({ inputRef, onSend, onListen, status, placeholder = "Ask Karim anything…" }) {
   const [text, setText] = useState("");
   const submit = (e) => {
     e.preventDefault();
@@ -82,7 +82,7 @@ function AskBar({ inputRef, onSend, onListen, status, placeholder = "اسأل ك
   return (
     <form className="ask" onSubmit={submit}>
       <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)}
-             placeholder={placeholder} aria-label="اسأل كريم" />
+             placeholder={placeholder} aria-label="Ask Karim" />
       {!text && <kbd className="ask-kbd" title="Press / to type here">/</kbd>}
       <button type="button" className={`ask-btn${status === "listening" ? " is-on" : ""}`}
               onClick={onListen} aria-label="Talk" title="Talk (or hold Ctrl+Space)">
@@ -294,7 +294,7 @@ export function JarvisHUD({
           {agentMode && <AgentRow active={activeAgent} onPick={onPickAgent} />}
           <AskBar inputRef={askRef} onSend={(t) => onSend(t)} onListen={onListen} status={status}
                   placeholder={agentMode && activeAgent !== "auto"
-                    ? `Ask the ${agentPick(activeAgent).name} agent…` : "اسأل كريم أي حاجة…"} />
+                    ? `Ask the ${agentPick(activeAgent).name} agent…` : "Ask Karim anything…"} />
 
           {messages.length === 0 && (
             <div className="hero-starters">
