@@ -5468,10 +5468,12 @@ async def wake_word_loop(detector: WakeWordDetector) -> None:
                     continue
                 if always_on and _wake_gate_on():
                     await emit("wake_triggered", True)
-                    if _WINDOW_INTENT_RE.search(text):
+                    text, win = _split_window_intent(text)
+                    if win:
                         await emit("window_cmd", {"action": "fullscreen"})
-                        await emit("status", "idle")
-                        continue
+                        if not _strip_wake_name(text).strip():
+                            await emit("status", "idle")
+                            continue
                     if len(_strip_wake_name(text).split()) < 2:     # only the name: "يا كريم"
                         await _play_startup_clip("ack_ar.mp3")
                         await emit("status", "idle")
@@ -5561,6 +5563,17 @@ def _idle_backoff_s(consecutive_empty: int) -> float:
 _WINDOW_INTENT_RE = re.compile(
     r"(افتح|اظهر|أظهر|وريني|ورّيني|شغل|كبر|كبّر).{0,14}(الواجهة|الواجهه|الشاشة|الشاشه|التطبيق|فل ?سكرين)"
     r"|full ?screen|open (the )?(interface|window|app)", re.IGNORECASE)
+
+
+def _split_window_intent(text: str) -> "Tuple[str, bool]":
+    """(remaining text, window command asked). The window phrase is removed so a
+    compound utterance keeps its other half (review 15b): "يا كريم افتح الواجهة
+    وقولي الجو" opens the window AND still answers about الجو, instead of
+    dropping everything after the window words."""
+    m = _WINDOW_INTENT_RE.search(text)
+    if not m:
+        return text, False
+    return (text[:m.start()] + " " + text[m.end():]).strip(), True
 
 
 def _strip_wake_name(text: str) -> str:

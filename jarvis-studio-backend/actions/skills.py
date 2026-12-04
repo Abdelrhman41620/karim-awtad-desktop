@@ -175,18 +175,20 @@ def ip_address(_=None) -> Tuple[bool, str]:
 
 
 def location(_=None) -> Tuple[bool, str]:
-    """Approximate location from the public IP (ip-api.com, no key needed)."""
+    """Approximate location from the public IP (ipapi.co over HTTPS, no key).
+    The old ip-api.com endpoint sent his IP and rough location in cleartext;
+    its free tier has no HTTPS at all."""
     try:
-        data = json.loads(_http_get("http://ip-api.com/json/?fields=status,city,regionName,country,lat,lon,isp"))
+        data = json.loads(_http_get("https://ipapi.co/json/"))
     except Exception as exc:  # noqa: BLE001
         return False, f"I couldn't look up your location: {exc}"
-    if data.get("status") != "success":
+    if data.get("error") or not (data.get("city") or data.get("country_name")):
         return False, "I couldn't determine your location right now."
     city = data.get("city", "")
-    region = data.get("regionName", "")
-    country = data.get("country", "")
+    region = data.get("region", "")
+    country = data.get("country_name", "")
     where = ", ".join(p for p in (city, region, country) if p)
-    return True, f"You appear to be in {where} (via {data.get('isp', 'your ISP')})."
+    return True, f"You appear to be in {where} (via {data.get('org', 'your ISP')})."
 
 
 def internet_speed(_=None) -> Tuple[bool, str]:
