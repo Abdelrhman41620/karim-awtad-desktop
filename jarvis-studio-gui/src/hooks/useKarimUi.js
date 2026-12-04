@@ -34,7 +34,7 @@ export const KARIM_UI_DEFAULTS = {
   showStarters: false,
   showHeader: true,       // used when minimal is false, or revealed at the top edge
   showSidePanels: true,   // used when minimal is false, or revealed at the side edges
-  askBar: "auto",         // auto (reveals at the bottom edge) | always | hidden
+  askBar: "always",       // his spec: the composer sits at the bottom, visible. auto reveals at the edge | hidden
   alwaysListen: true,     // listen continuously; wake by saying "هاي كريم" / "يا كريم"
   cornerOrb: true,        // working in other apps: Karim appears as a small orb bottom-right
   lowPower: false,        // weak PC: a calm static scene — no aurora, lean or drift animations

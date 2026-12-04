@@ -3,16 +3,20 @@
    idle, ripples while listening, an orbiting arc while thinking or working, a pulse
    while speaking). Pure CSS animation (home.css), so it costs no JS per frame.
    Interactive: leans toward the cursor (one transform write per frame at most) and
-   answers clicks with a ring burst + sparks that are removed after the animation. */
+   answers clicks with a shake, a ring burst + sparks that are removed after the
+   animation. */
 
 import { useEffect, useRef, useState } from "react";
 
 const SPARKS = 8;
 const BURST_MS = 750;
+const SHAKE_MS = 450;
 
 export default function Orb({ status = "idle", label, onClick }) {
   const ref = useRef(null);
   const [bursts, setBursts] = useState([]);
+  // His home-screen spec: the orb shakes when clicked.
+  const [shake, setShake] = useState(false);
 
   // Lean toward the cursor: a gentle pull that grows as the pointer approaches,
   // capped at 9% of the orb's size, eased by the CSS transition on transform.
@@ -51,10 +55,12 @@ export default function Orb({ status = "idle", label, onClick }) {
     const id = Date.now() + Math.random();
     setBursts((b) => [...b, id]);
     setTimeout(() => setBursts((b) => b.filter((x) => x !== id)), BURST_MS);
+    setShake(true);
+    setTimeout(() => setShake(false), SHAKE_MS);
   };
 
   return (
-    <button type="button" ref={ref} className={`orb orb--${status}`}
+    <button type="button" ref={ref} className={`orb orb--${status}${shake ? " orb--shake" : ""}`}
             onPointerDown={burst} onClick={onClick}
             aria-label={label} title={label}>
       <span className="orb-floor" aria-hidden />
