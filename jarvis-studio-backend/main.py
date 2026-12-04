@@ -47,6 +47,7 @@ from llm.groq_bridge import (
     get_always_on, set_always_on, set_conversation_mode, get_agent_mode, set_agent_mode, get_task_tier, set_task_tier,
     get_active_agent, set_active_agent,
     get_system_alerts, set_system_alerts, get_overlay, set_overlay,
+    get_autostart, set_autostart,
     quick_completion, CAPABILITY_INDEX, get_stt,
 )
 from llm import gemini_bridge, live_audio, live_tools, model_discovery, vertex_auth
@@ -4299,6 +4300,9 @@ async def handle_set_config(data) -> None:
         await emit("conversation_mode", bool(data["conversation_mode"]))
     if "system_alerts" in data:
         set_system_alerts(bool(data["system_alerts"]))
+    if "autostart" in data:
+        # Settings toggle: persist the choice and apply it to the Run key now.
+        _apply_autostart(set_autostart(bool(data["autostart"])))
     if isinstance(data.get("heartbeat"), dict):
         import heartbeat
         hb = heartbeat.save_settings(data["heartbeat"])
@@ -5695,29 +5699,47 @@ async def _startup_sequence(loop) -> None:
         await emit("window_cmd", {"action": "startup_done"})
 
 
-def _ensure_autostart() -> None:
-    """Start Karim with Windows (per-user Run key). Done once; the path comes from the
-    parent GUI process that launched this backend."""
-    if sys.platform != "win32" or os.environ.get("KARIM_AUTOSTART", "1") == "0":
-        return
+def _apply_autostart(enabled: bool) -> bool:
+    """Write or remove the per-user Run key, now. Off-Windows (and off a Karim
+    exe) there is nothing to apply; the saved setting still takes effect the
+    next time the app runs on his PC."""
+    if sys.platform != "win32":
+        return False
     try:
         import winreg
         import psutil
         exe = psutil.Process().parent().exe()
         if not exe or "karim" not in exe.lower():
-            return
+            return False
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                             r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
                             winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE) as key:
-            want = f'"{exe}"'
-            try:
-                cur, _ = winreg.QueryValueEx(key, "Karim")
-            except FileNotFoundError:
-                cur = None
-            if cur != want:
-                winreg.SetValueEx(key, "Karim", 0, winreg.REG_SZ, want)
+            if enabled:
+                want = f'"{exe}"'
+                try:
+                    cur, _ = winreg.QueryValueEx(key, "Karim")
+                except FileNotFoundError:
+                    cur = None
+                if cur != want:
+                    winreg.SetValueEx(key, "Karim", 0, winreg.REG_SZ, want)
+            else:
+                try:
+                    winreg.DeleteValue(key, "Karim")
+                except FileNotFoundError:
+                    pass
+        return True
     except Exception as exc:  # noqa: BLE001
-        print(f"[Startup] autostart not set: {exc}", flush=True)
+        print(f"[Startup] autostart not applied: {exc}", flush=True)
+        return False
+
+
+def _ensure_autostart() -> None:
+    """Reconcile the Run key with the saved setting at launch. On by default (as
+    the app has always behaved); KARIM_AUTOSTART=0 and the Settings toggle both
+    turn it off."""
+    if os.environ.get("KARIM_AUTOSTART", "1") == "0":
+        return
+    _apply_autostart(get_autostart())
 
 
 # Remote code patching was removed (security review, Dec 3): the app never fetches and

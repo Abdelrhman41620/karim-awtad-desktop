@@ -958,6 +958,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
   const [storageDir, setStorageDir] = useState(sysInfo.storage_dir ?? "");
   const [keys, setKeys] = useState({});   // key name -> text typed this session
   const [sysAlerts, setSysAlerts] = useState(!!sysInfo.system_alerts);
+  const [autostart, setAutostart] = useState(sysInfo.autostart !== false);
   const [hb, setHb] = useState({
     enabled: !!sysInfo.heartbeat?.enabled,
     every_min: sysInfo.heartbeat?.every_min ?? 30,
@@ -992,6 +993,7 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
 
   const cfg = {
     model_override: model, tts, stt, allowed_dirs: dirs, system_alerts: sysAlerts, heartbeat: hb, digest,
+    autostart,
     overlay: { enabled: ovlEnabled, mode: ovlMode, apps: ovlApps },
     autopilot_model: autopilotModel.trim(),
     autopilot_thinking: autopilotThinking === "off" ? 0 : -1,
@@ -1512,6 +1514,12 @@ export default function Settings({ sysInfo, onClose, onSave, onSaved, onSetLocat
                   <div className="kv-row"><span>Active provider</span><span>{sysInfo.provider || "—"}</span></div>
                   <div className="kv-row"><span>Model providers connected</span><span>{llmConnected}</span></div>
                 </div>
+              </Card>
+              <Card title="Startup">
+                <Row label title="Start Karim with Windows"
+                     desc="Karim opens by itself when you sign in. Turn it off and Karim only opens when you start it. The change applies right away.">
+                  <Switch checked={autostart} onChange={setAutostart} label="Start Karim with Windows" />
+                </Row>
               </Card>
               <Card title="Runtime components">
                 <Row title="Repair components"

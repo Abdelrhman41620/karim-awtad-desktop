@@ -629,6 +629,9 @@ DEFAULT_CONFIG = {
     # Proactive system alerts (CPU/RAM/battery spoken warnings). OFF by default —
     # many users find the CPU/RAM ones noisy; toggle on in Settings if wanted.
     "system_alerts": False,
+    # Start Karim with Windows (per-user Run key). ON by default to match how the
+    # app has always behaved; the Settings toggle writes/removes the key.
+    "autostart": True,
     # Speech-to-text engine: "groq" = Groq Whisper Turbo (cloud, accurate, needs
     # the Groq key). Local transcription and fallback are not supported.
     "stt": "groq",
@@ -810,6 +813,16 @@ def set_system_alerts(on: bool) -> bool:
     _config["system_alerts"] = bool(on)
     _save_config(_config)
     return _config["system_alerts"]
+
+
+def get_autostart() -> bool:
+    return bool(_config.get("autostart", True))
+
+
+def set_autostart(on: bool) -> bool:
+    _config["autostart"] = bool(on)
+    _save_config(_config)
+    return _config["autostart"]
 
 
 def get_stt() -> str:
@@ -2109,6 +2122,7 @@ def get_sysinfo() -> dict:
         "always_on": bool(_config.get("always_on")),
         "conversation_mode": bool(_config.get("conversation_mode")),
         "system_alerts": bool(_config.get("system_alerts")),
+        "autostart": bool(_config.get("autostart", True)),
         "heartbeat": _heartbeat_info(),
         "digest": _digest_info(),
         "skills_count": len(skill_files.catalog()),
